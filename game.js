@@ -19,6 +19,8 @@ let score = 0;
 let over = false;
 let unlocked = 3;
 let best = Number(localStorage.getItem('cake-sort-best') || 0);
+let vacatedCells = new Set();
+let mergedKindsByPlate = new Map();
 
 const $ = (selector) => document.querySelector(selector);
 const boardEl = $('#board');
@@ -185,7 +187,12 @@ function transferType(donorIndex, receiverIndex, type) {
   if (amount <= 0) return 0;
   removeSlices(donor, type, amount);
   receiver.push(...Array(amount).fill(type));
-  if (donor.length === 0) board[donorIndex] = null;
+  if (!mergedKindsByPlate.has(receiverIndex)) mergedKindsByPlate.set(receiverIndex, new Set());
+  mergedKindsByPlate.get(receiverIndex).add(type);
+  if (donor.length === 0) {
+    board[donorIndex] = null;
+    vacatedCells.add(donorIndex);
+  }
   finishPlateIfComplete(receiverIndex, type);
   return amount;
 }
@@ -219,6 +226,8 @@ function mergePair(firstIndex, secondIndex, anchorIndex) {
 
 function settlePlates(anchorIndex) {
   let totalMoved = 0;
+  vacatedCells = new Set();
+  mergedKindsByPlate = new Map();
 
   // First resolve every direct match touching the newly placed plate in a stable order.
   // Each transfer is partial when the receiver has limited room; no cake jumps a cell.
@@ -242,6 +251,7 @@ function settlePlates(anchorIndex) {
     if (!movedThisPass) break;
   }
 
+  const split = splitMergedFlavors(anchorIndex);
   updateUnlocks();
   $('#score').textContent = score;
   if (score > best) {
@@ -249,7 +259,35 @@ function settlePlates(anchorIndex) {
     localStorage.setItem('cake-sort-best', best);
     $('#best').textContent = best;
   }
-  return { moved: totalMoved };
+  return { moved: totalMoved, split };
+}
+
+function splitMergedFlavors(anchorIndex) {
+  const order = [anchorIndex, ...board.map((_, index) => index).filter((index) => index !== anchorIndex)];
+  let split = 0;
+  for (const index of order) {
+    const plate = board[index];
+    if (!plate) continue;
+    const groups = typeCounts(plate)
+      .map((count, type) => ({ type, count }))
+      .filter(({ type, count }) => count && mergedKindsByPlate.get(index)?.has(type))
+      .sort((a, b) => b.count - a.count || a.type - b.type);
+    if (groups.length < 2) continue;
+    const spareCells = neighbors(index).filter((neighbor) => vacatedCells.has(neighbor) && board[neighbor] === null);
+    if (!spareCells.length) continue;
+
+    // Keep the largest merged flavor here; move the others into cells freed by this merge.
+    for (const group of groups.slice(1)) {
+      const destination = spareCells.shift();
+      if (destination === undefined) break;
+      removeSlices(plate, group.type, group.count);
+      board[destination] = Array(group.count).fill(group.type);
+      vacatedCells.delete(destination);
+      split++;
+    }
+  }
+  if (split) showToast('合流したケーキを種類ごとに分けました');
+  return split;
 }
 
 function noMoveHint(index) {
