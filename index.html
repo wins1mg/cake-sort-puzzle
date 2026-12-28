@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fff8ee">
   <title>おかしのアトリエ | ケーキパズル</title>
-  <link rel="stylesheet" href="style.css?v=20261228-7">
+  <link rel="stylesheet" href="style.css?v=20261228-8">
 </head>
 <body>
   <main class="shell">
@@ -23,7 +23,7 @@
     <section class="stats" aria-label="ゲームの記録">
       <div class="stat"><span>スコア</span><strong id="score">0</strong></div>
       <div class="stat best"><span>ベスト</span><strong id="best">0</strong></div>
-      <div class="stat unlocked"><span>登場ケーキ</span><strong id="cakeCount">3 / 6 種</strong></div>
+      <div class="stat unlocked"><span>登場ケーキ</span><strong id="cakeCount">3 / 8 種</strong></div>
       <button id="resetBtn" class="reset-button" title="ゲームを最初から">↻ <span>やり直す</span></button>
     </section>
 
@@ -52,8 +52,9 @@
     <ol>
       <li>下のお皿をひとつ選び、ボードの空いている場所に置きます。</li>
       <li>お皿には複数の種類の切れ端が混ざることがあります。切れ端の数は絵で見分けます。</li>
-      <li>上下左右のお皿に同じ種類があれば、その種類ごとに切れ端が合流します。同数なら新しく置いたお皿側へ合流します。移動は連鎖し、縦横の複数のお皿を順に確認します。</li>
-      <li>別々のケーキが一つの皿に集まった時は、空いた皿があればケーキの種類ごとに分け直します。一皿は最大6切れ。移動先が満杯なら移動できません。同じ種類が6切れそろうと皿ごと消えて100点です。</li>
+      <li>置いたお皿の上下左右を順に見て、同じ種類の切れ端を置いたお皿へ移します。まず置いたお皿に集まるので、3切れ・1切れ・2切れの並びも合計6切れになれば完成します。</li>
+      <li>移動は隣り合うお皿の間だけです。受け皿に空きが少ない時は入る分だけ移り、別の種類の切れ端はそのまま残ります。満杯のお皿は受け取れません。</li>
+      <li>同じ種類が6切れそろうと、そのお皿は消えて100点です。置いたお皿の処理後、ほかの隣接ペアも同じルールで順にまとまります。種類の違う切れ端を自動で別皿に分けることはありません。</li>
       <li>3つのお皿を置ききると、次のお皿がやってきます。</li>
       <li>盤面は4列×5行。空きマスがなくなるとゲームオーバーです。スコアに応じてケーキの種類が3種類から最大8種類まで増えます。</li>
     </ol>
@@ -64,6 +65,6 @@
     <p>今回のスコア</p><strong id="finalScore" class="final-score">0</strong>
     <button class="primary" id="playAgain">もう一度遊ぶ</button>
   </dialog>
-  <script src="game.js?v=20261228-7"></script>
+  <script src="game.js?v=20261228-8"></script>
 </body>
 </html>

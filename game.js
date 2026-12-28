@@ -19,8 +19,6 @@ let score = 0;
 let over = false;
 let unlocked = 3;
 let best = Number(localStorage.getItem('cake-sort-best') || 0);
-let vacatedCells = new Set();
-let mergedKindsByPlate = new Map();
 
 const $ = (selector) => document.querySelector(selector);
 const boardEl = $('#board');
@@ -150,77 +148,85 @@ function removeSlices(slices, type, amount) {
   }
 }
 
-function moveSharedSlices(firstIndex, secondIndex, anchorIndex) {
+function countType(slices, type) {
+  return slices?.filter((slice) => slice === type).length || 0;
+}
+
+function finishPlateIfComplete(index, type) {
+  if (board[index] && countType(board[index], type) === CAPACITY) {
+    board[index] = null;
+    score += 100;
+    showToast('ケーキ完成！ +100');
+    return true;
+  }
+  return false;
+}
+
+function transferType(donorIndex, receiverIndex, type) {
+  const donor = board[donorIndex];
+  const receiver = board[receiverIndex];
+  if (!donor || !receiver) return 0;
+  const amount = Math.min(countType(donor, type), CAPACITY - receiver.length);
+  if (amount <= 0) return 0;
+  removeSlices(donor, type, amount);
+  receiver.push(...Array(amount).fill(type));
+  if (donor.length === 0) board[donorIndex] = null;
+  finishPlateIfComplete(receiverIndex, type);
+  return amount;
+}
+
+function mergePair(firstIndex, secondIndex, anchorIndex) {
+  if (!board[firstIndex] || !board[secondIndex]) return 0;
   let moved = 0;
-  let cleared = 0;
   for (let type = 0; type < CAKES.length; type++) {
-    const first = board[firstIndex];
-    const second = board[secondIndex];
-    if (!first || !second) break;
-    const firstCount = first.filter((slice) => slice === type).length;
-    const secondCount = second.filter((slice) => slice === type).length;
+    const firstCount = countType(board[firstIndex], type);
+    const secondCount = countType(board[secondIndex], type);
     if (!firstCount || !secondCount) continue;
 
-    let donorIndex;
+    // On the placement step, the new plate is the predictable receiver.
+    // Elsewhere prefer the larger flavor group, then the plate with more room,
+    // then the lower board index. If the preferred plate is full, use its neighbor.
     let receiverIndex;
-    if (firstCount === secondCount) {
-      receiverIndex = firstIndex === anchorIndex ? firstIndex : secondIndex === anchorIndex ? secondIndex : firstIndex;
-      const otherIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
-      if (board[receiverIndex].length === CAPACITY && board[otherIndex].length < CAPACITY) receiverIndex = otherIndex;
-      donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
-    } else {
-      receiverIndex = firstCount > secondCount ? firstIndex : secondIndex;
-      donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
+    if (firstIndex === anchorIndex || secondIndex === anchorIndex) receiverIndex = anchorIndex;
+    else {
+      const preferred = firstCount === secondCount
+        ? (CAPACITY - board[firstIndex].length >= CAPACITY - board[secondIndex].length ? firstIndex : secondIndex)
+        : (firstCount > secondCount ? firstIndex : secondIndex);
+      const alternate = preferred === firstIndex ? secondIndex : firstIndex;
+      receiverIndex = board[preferred].length < CAPACITY ? preferred : alternate;
     }
-    const donor = board[donorIndex];
-    const receiver = board[receiverIndex];
-    const donorCount = donor.filter((slice) => slice === type).length;
-    const freeSlots = CAPACITY - receiver.length;
-    const amount = Math.min(donorCount, freeSlots);
-    if (amount <= 0) continue;
-
-    removeSlices(donor, type, amount);
-    receiver.push(...Array(amount).fill(type));
-    if (!mergedKindsByPlate.has(receiverIndex)) mergedKindsByPlate.set(receiverIndex, new Set());
-    mergedKindsByPlate.get(receiverIndex).add(type);
-    moved += amount;
-
-    if (donor.length === 0) {
-      board[donorIndex] = null;
-      vacatedCells.add(donorIndex);
-    }
-    const completed = CAKES.findIndex((_, cakeType) => receiver.filter((slice) => slice === cakeType).length === CAPACITY);
-    if (completed !== -1) {
-      board[receiverIndex] = null;
-      score += 100;
-      cleared++;
-      showToast('ケーキ完成！ +100');
-    }
+    const donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
+    moved += transferType(donorIndex, receiverIndex, type);
+    if (!board[firstIndex] || !board[secondIndex]) break;
   }
-  return { moved, cleared };
+  return moved;
 }
 
 function settlePlates(anchorIndex) {
   let totalMoved = 0;
-  let totalCleared = 0;
-  vacatedCells = new Set();
-  mergedKindsByPlate = new Map();
-  for (let pass = 0; pass < 40; pass++) {
-    let changed = false;
+
+  // First resolve every direct match touching the newly placed plate in a stable order.
+  // Each transfer is partial when the receiver has limited room; no cake jumps a cell.
+  for (const neighbor of neighbors(anchorIndex)) {
+    if (!board[anchorIndex]) break;
+    totalMoved += mergePair(anchorIndex, neighbor, anchorIndex);
+  }
+
+  // Then let other directly adjacent matching plates consolidate. Every successful
+  // transfer makes the larger flavor group larger, so this settles without oscillation.
+  for (let pass = 0; pass < board.length * CAKES.length; pass++) {
+    let movedThisPass = 0;
     for (let index = 0; index < board.length; index++) {
       if (!board[index]) continue;
       for (const neighbor of neighbors(index)) {
         if (neighbor <= index || !board[neighbor]) continue;
-        const result = moveSharedSlices(index, neighbor, anchorIndex);
-        if (result.moved) changed = true;
-        totalMoved += result.moved;
-        totalCleared += result.cleared;
-        if (!board[index]) break;
+        movedThisPass += mergePair(index, neighbor, -1);
       }
     }
-    if (!changed) break;
+    totalMoved += movedThisPass;
+    if (!movedThisPass) break;
   }
-  const splitCount = splitMixedPlates(anchorIndex);
+
   updateUnlocks();
   $('#score').textContent = score;
   if (score > best) {
@@ -228,34 +234,7 @@ function settlePlates(anchorIndex) {
     localStorage.setItem('cake-sort-best', best);
     $('#best').textContent = best;
   }
-  return { moved: totalMoved, cleared: totalCleared, split: splitCount };
-}
-
-function splitMixedPlates(anchorIndex) {
-  const order = [anchorIndex, ...board.map((_, index) => index).filter((index) => index !== anchorIndex)];
-  let splitCount = 0;
-  for (const index of order) {
-    const plate = board[index];
-    if (!plate) continue;
-    const groups = typeCounts(plate).map((count, type) => ({ type, count })).filter(({ count }) => count > 0)
-      .sort((a, b) => b.count - a.count || a.type - b.type);
-    const mergedGroups = groups.filter(({ type }) => mergedKindsByPlate.get(index)?.has(type))
-      .sort((a, b) => b.count - a.count || a.type - b.type);
-    if (mergedGroups.length < 2) continue;
-    const spareCells = neighbors(index).filter((neighbor) => vacatedCells.has(neighbor) && board[neighbor] === null);
-    if (!spareCells.length) continue;
-    mergedGroups.shift();
-    for (const group of mergedGroups) {
-      const destination = spareCells.shift();
-      if (destination === undefined) break;
-      removeSlices(plate, group.type, group.count);
-      board[destination] = Array(group.count).fill(group.type);
-      vacatedCells.delete(destination);
-      splitCount++;
-    }
-  }
-  if (splitCount) showToast('ケーキの種類ごとにお皿を分けました');
-  return splitCount;
+  return { moved: totalMoved };
 }
 
 function noMoveHint(index) {
@@ -269,10 +248,8 @@ function noMoveHint(index) {
     full: plate.length === CAPACITY
   }))).filter(({ from, to }) => from && to);
   if (!shared.length) return 'となりのお皿に同じケーキがありません';
-  if (shared.every(({ from, to, full }) => {
-    const receiverIsPlacedPlate = from === to || from > to;
-    return receiverIsPlacedPlate ? placed.length === CAPACITY : full;
-  })) return '移動先のお皿が満杯です';
+  if (shared.every(() => placed.length === CAPACITY)) return '置いたお皿が満杯です';
+  if (shared.every(({ full }) => full)) return 'となりのお皿が満杯です';
   return '今回はケーキが移動しませんでした';
 }
 
