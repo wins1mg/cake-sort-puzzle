@@ -70,12 +70,17 @@ function renderPlate(slices, small = false) {
   const art = document.createElement('span');
   art.className = 'slice-art';
   const orderedSlices = CAKES.flatMap((_, type) => slices.filter((slice) => slice === type));
-  // Each wedge pivots at its tip, so the six slices make one pie instead of
-  // six separately rotated cakes. Sorting by flavor keeps matching wedges together.
   orderedSlices.forEach((type, index) => {
     const slice = document.createElement('span');
     slice.className = `slice ${CAKES[type].className}`;
-    slice.style.setProperty('--slice-turn', `${index * 60}deg`);
+    const start = -90 + index * 60;
+    const arc = Array.from({ length: 9 }, (_, point) => {
+      const angle = (start + point * 7.5) * Math.PI / 180;
+      const x = 50 + Math.cos(angle) * 50;
+      const y = 50 + Math.sin(angle) * 50;
+      return `${x.toFixed(2)}% ${y.toFixed(2)}%`;
+    });
+    slice.style.clipPath = `polygon(50% 50%, ${arc.join(', ')}, 50% 50%)`;
     art.append(slice);
   });
   plate.append(art);
