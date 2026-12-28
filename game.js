@@ -72,7 +72,7 @@ function renderPlate(slices, small = false) {
     const slice = document.createElement('span');
     slice.className = `slice ${CAKES[type].className}`;
     slice.style.setProperty('--slice-turn', `${index * 60}deg`);
-    slice.innerHTML = `<svg viewBox="0 0 40 40" focusable="false"><path class="cake-body" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/><path class="cake-cream" d="M12.8 8.8 9.4 3.5a19.6 19.6 0 0 1 21.2 0l-3.4 5.3a13.2 13.2 0 0 0-14.4 0Z"/><path class="cake-crumb" d="M16.8 15 14 10.6a11.2 11.2 0 0 1 12 0L23.2 15a5.8 5.8 0 0 0-6.4 0Z"/><path class="slice-edge" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/>${cakeDecoration(type)}</svg>`;
+    slice.innerHTML = `<svg viewBox="0 0 40 40" focusable="false"><path class="cake-shadow" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/><path class="cake-side" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/><path class="cake-body" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/><path class="cake-cream" d="M12.8 8.8 9.4 3.5a19.6 19.6 0 0 1 21.2 0l-3.4 5.3a13.2 13.2 0 0 0-14.4 0Z"/><path class="cake-crumb" d="M16.8 15 14 10.6a11.2 11.2 0 0 1 12 0L23.2 15a5.8 5.8 0 0 0-6.4 0Z"/><path class="slice-edge" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/>${cakeDecoration(type)}</svg>`;
     art.append(slice);
   });
   plate.append(art);
@@ -212,10 +212,55 @@ function moveSharedSlices(firstIndex, secondIndex, anchorIndex) {
   return { moved, cleared };
 }
 
+function mergeAroundPlacedPlate(anchorIndex) {
+  let moved = 0;
+  let cleared = 0;
+  const participants = [anchorIndex, ...neighbors(anchorIndex)].filter((index) => board[index]);
+
+  // Resolve each flavor against every plate touching the newly placed plate.
+  // Pairwise mutation can consume the anchor's last slice of a flavor on one
+  // side before another matching neighbor is considered.
+  for (let type = 0; type < CAKES.length; type++) {
+    const candidates = participants
+      .filter((index) => board[index]?.includes(type))
+      .map((index) => ({ index, count: board[index].filter((slice) => slice === type).length }))
+      .sort((a, b) => b.count - a.count || (a.index === anchorIndex ? -1 : b.index === anchorIndex ? 1 : a.index - b.index));
+    if (candidates.length < 2) continue;
+
+    const receiverIndex = candidates[0].index;
+    for (const candidate of candidates.slice(1)) {
+      const donor = board[candidate.index];
+      const receiver = board[receiverIndex];
+      if (!donor || !receiver) continue;
+      const amount = Math.min(candidate.count, CAPACITY - receiver.length);
+      if (amount <= 0) continue;
+      removeSlices(donor, type, amount);
+      receiver.push(...Array(amount).fill(type));
+      moved += amount;
+      if (donor.length === 0) {
+        board[candidate.index] = null;
+        vacatedCells.add(candidate.index);
+      }
+      const completed = CAKES.findIndex((_, cakeType) => receiver.filter((slice) => slice === cakeType).length === CAPACITY);
+      if (completed !== -1) {
+        board[receiverIndex] = null;
+        score += 100;
+        cleared++;
+        showToast('ケーキ完成！ +100');
+        break;
+      }
+    }
+  }
+  return { moved, cleared };
+}
+
 function settlePlates(anchorIndex) {
   let totalMoved = 0;
   let totalCleared = 0;
   vacatedCells = new Set();
+  const around = mergeAroundPlacedPlate(anchorIndex);
+  totalMoved += around.moved;
+  totalCleared += around.cleared;
   for (let pass = 0; pass < 40; pass++) {
     let changed = false;
     for (let index = 0; index < board.length; index++) {

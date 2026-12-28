@@ -33,20 +33,23 @@ body {
 .stat.best, .stat.unlocked { padding-left: 10px; border-left: 1px solid #f2e9df; }
 .stat.unlocked strong { font-size: 13px; margin-top: 5px; }
 .reset-button { margin-left: auto; border: 0; background: #fbf2e9; color: #a37e6a; border-radius: 12px; padding: 9px 12px; font: 700 11px inherit; cursor: pointer; white-space: nowrap; }
-.board-wrap { position: relative; padding: 10px; background: #f5dfc7; border-radius: 22px; box-shadow: 0 8px 0 #e8c9aa, 0 14px 28px #85573d12; }
+.board-wrap { position: relative; padding: 10px; background: linear-gradient(145deg, #f8e8d7, #efd5bc); border: 1px solid #efd9c2; border-radius: 22px; box-shadow: 0 8px 0 #e7c7a8, 0 14px 28px #85573d18, inset 0 1px #fff9f0; }
 .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; touch-action: manipulation; }
-.cell { aspect-ratio: 1; min-width: 0; border: 0; border-radius: 13px; background: #fff8ef; box-shadow: inset 0 2px 4px #a77a4c12; display: grid; place-items: center; position: relative; cursor: pointer; transition: transform .12s, background .12s; }
+.cell { aspect-ratio: 1; min-width: 0; border: 0; border-radius: 13px; background: linear-gradient(145deg, #fffaf4, #f8ecdf); box-shadow: inset 0 2px 5px #a77a4c14, inset 0 -1px #fff; display: grid; place-items: center; position: relative; cursor: pointer; transition: transform .12s, background .12s; }
 .cell.empty:hover { background: #fff; }
 .cell.selected-target { outline: 3px solid #efa1a9; outline-offset: -3px; }
 .cell.occupied { background: #fff4e8; }
-.plate { width: 84%; height: 84%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 53%, #f2dfca 55% 65%, #fff 67% 71%, #e9cfb4 73%); display: block; position: relative; box-shadow: 0 2px 3px #94664426; overflow: hidden; }
+.plate { width: 86%; height: 86%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(ellipse at 34% 24%, #fffefa 0 44%, #fffaf2 55%, #ead7c5 57% 60%, #fffdf8 62% 67%, #d9bea4 69%, #f8ede0 72%); display: block; position: relative; box-shadow: 0 4px 7px #75513a28, inset 0 1px 2px #fff; overflow: hidden; }
+.plate::after { content: ''; position: absolute; inset: 5%; border-radius: 50%; border: 1px solid #fff9f0; box-shadow: inset 0 1px 2px #b08d6c12; pointer-events: none; }
 .slice-art { position: absolute; inset: 9%; }
 .slice { position: absolute; inset: 0; transform: rotate(var(--slice-turn)); transform-origin: 50% 50%; }
 .slice svg { width: 100%; height: 100%; overflow: visible; }
-.cake-body { fill: var(--cake); stroke: #8c5d4a; stroke-width: .8; stroke-linejoin: round; }
-.cake-cream { fill: var(--frosting); opacity: .96; }
-.cake-crumb { fill: var(--crumb); opacity: .88; }
-.slice-edge { fill: none; stroke: #fff7ed; stroke-width: .65; stroke-linejoin: round; }
+.cake-shadow { fill: #54382e; opacity: .22; transform: translateY(2.3px); }
+.cake-side { fill: var(--side); stroke: var(--outline); stroke-width: .8; stroke-linejoin: round; }
+.cake-body { fill: var(--cake); stroke: var(--outline); stroke-width: .6; stroke-linejoin: round; filter: drop-shadow(0 1px 1px #57372945); }
+.cake-cream { fill: var(--frosting); opacity: .98; filter: drop-shadow(0 1px .5px #fff9e8a0); }
+.cake-crumb { fill: var(--crumb); opacity: .94; }
+.slice-edge { fill: none; stroke: #fff8ec; stroke-width: .7; stroke-linejoin: round; }
 .topping { stroke: #fff9ef; stroke-width: .55; stroke-linecap: round; stroke-linejoin: round; }
 .berry { fill: #d84660; stroke: #8b3542; }
 .berry path:first-child { fill: #6da970; stroke: #4b7951; }
@@ -62,14 +65,14 @@ body {
 .sprinkles { fill: none; stroke: #d66d72; stroke-width: 1.2; }
 .peach-slice { fill: #ffb17d; stroke: #b96150; }
 .peach-slice path:last-child { fill: none; stroke: #ffe8c8; stroke-width: .7; }
-.strawberry { --cake: #e86d7c; --frosting: #ffc9d2; --crumb: #fff2e8; }
-.chocolate { --cake: #70473e; --frosting: #a26a54; --crumb: #f7d7a8; }
-.lemon { --cake: #efc84f; --frosting: #fff0a7; --crumb: #fff9e4; }
-.grape { --cake: #9271c9; --frosting: #c9b1f4; --crumb: #ffe7ee; }
-.matcha { --cake: #6ca978; --frosting: #bce1a9; --crumb: #fff1d4; }
-.blueberry { --cake: #638ab9; --frosting: #adc8ed; --crumb: #fff2e9; }
-.vanilla { --cake: #c99d61; --frosting: #f4dcaa; --crumb: #fff8e7; }
-.peach { --cake: #e99373; --frosting: #ffd0a8; --crumb: #fff0d9; }
+.strawberry { --cake: #e96d7c; --side: #bd4d60; --outline: #a74b52; --frosting: #ffc4cf; --crumb: #fff2e8; }
+.chocolate { --cake: #75483e; --side: #50302c; --outline: #4e302d; --frosting: #a86b55; --crumb: #f7d7a8; }
+.lemon { --cake: #f0ca55; --side: #d8a93c; --outline: #ad842d; --frosting: #fff0a3; --crumb: #fff9df; }
+.grape { --cake: #9673ca; --side: #7553a8; --outline: #6d528d; --frosting: #d0b8f4; --crumb: #ffe7ee; }
+.matcha { --cake: #70aa79; --side: #52845e; --outline: #4f7650; --frosting: #c2e4ac; --crumb: #fff1d4; }
+.blueberry { --cake: #688dbb; --side: #4a6998; --outline: #526c91; --frosting: #b7cfef; --crumb: #fff2e9; }
+.vanilla { --cake: #d1a66b; --side: #ac8050; --outline: #967046; --frosting: #f7e1b5; --crumb: #fff8e7; }
+.peach { --cake: #eb9877; --side: #c9775e; --outline: #ae654f; --frosting: #ffd4ad; --crumb: #fff0d9; }
 .tray-heading { display: flex; align-items: baseline; justify-content: space-between; margin-top: 19px; color: #765b4d; font-size: 13px; font-weight: 900; }
 .tray-heading small { font-size: 9px; color: #ae9585; font-weight: 600; }
 .trays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
