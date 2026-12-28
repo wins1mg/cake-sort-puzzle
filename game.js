@@ -21,6 +21,9 @@ let unlocked = 3;
 let best = Number(localStorage.getItem('cake-sort-best') || 0);
 let vacatedCells = new Set();
 let mergedKindsByPlate = new Map();
+let mergeDirections = new Map();
+const plateIds = new WeakMap();
+let nextPlateId = 1;
 
 const $ = (selector) => document.querySelector(selector);
 const boardEl = $('#board');
@@ -162,6 +165,11 @@ function countType(slices, type) {
   return slices?.filter((slice) => slice === type).length || 0;
 }
 
+function plateId(plate) {
+  if (!plateIds.has(plate)) plateIds.set(plate, nextPlateId++);
+  return plateIds.get(plate);
+}
+
 function finishPlateIfComplete(index, type) {
   if (board[index] && countType(board[index], type) === CAPACITY) {
     board[index] = null;
@@ -192,6 +200,7 @@ function transferType(donorIndex, receiverIndex, type) {
 }
 
 function mergePair(firstIndex, secondIndex, anchorIndex) {
+  if (firstIndex > secondIndex) [firstIndex, secondIndex] = [secondIndex, firstIndex];
   if (!board[firstIndex] || !board[secondIndex]) return 0;
   let moved = 0;
   for (let type = 0; type < CAKES.length; type++) {
@@ -199,21 +208,45 @@ function mergePair(firstIndex, secondIndex, anchorIndex) {
     const secondCount = countType(board[secondIndex], type);
     if (!firstCount || !secondCount) continue;
 
-    const anchored = firstIndex === anchorIndex || secondIndex === anchorIndex;
-    let receiverIndex;
-    if (firstCount === secondCount) {
-      // The supplied rule leaves equal-count direction unspecified; keep it visibly random.
-      receiverIndex = Math.random() < 0.5 ? firstIndex : secondIndex;
-    } else if (anchored) {
-      // A newly placed middle plate can collect both sides in 3-1-2.
-      receiverIndex = anchorIndex;
-    } else {
-      receiverIndex = firstCount > secondCount ? firstIndex : secondIndex;
+    const routeKey = `${firstIndex}:${secondIndex}:${type}`;
+    let route = mergeDirections.get(routeKey);
+    if (!route || route.firstPlate !== board[firstIndex] || route.secondPlate !== board[secondIndex]) {
+      const anchored = firstIndex === anchorIndex || secondIndex === anchorIndex;
+      let receiverIndex;
+      if (firstCount === secondCount) {
+        // Equal-count direction is random, then stays fixed for this pair this turn.
+        receiverIndex = Math.random() < 0.5 ? firstIndex : secondIndex;
+      } else if (anchored) {
+        // A newly placed middle plate can collect both sides in 3-1-2.
+        receiverIndex = anchorIndex;
+      } else {
+        receiverIndex = firstCount > secondCount ? firstIndex : secondIndex;
+      }
+      const alternate = receiverIndex === firstIndex ? secondIndex : firstIndex;
+      if (board[receiverIndex].length === CAPACITY && board[alternate].length < CAPACITY) receiverIndex = alternate;
+      route = {
+        firstPlate: board[firstIndex],
+        secondPlate: board[secondIndex],
+        firstIndex,
+        secondIndex,
+        type,
+        receiverIndex,
+        moved: false,
+        closed: false
+      };
+      mergeDirections.set(routeKey, route);
+    } else if (route.closed) {
+      continue;
+    } else if (!route.moved && board[route.receiverIndex].length === CAPACITY) {
+      const alternate = route.receiverIndex === firstIndex ? secondIndex : firstIndex;
+      if (board[alternate].length < CAPACITY) route.receiverIndex = alternate;
     }
-    const alternate = receiverIndex === firstIndex ? secondIndex : firstIndex;
-    if (board[receiverIndex].length === CAPACITY && board[alternate].length < CAPACITY) receiverIndex = alternate;
+
+    const receiverIndex = route.receiverIndex;
     const donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
-    moved += transferType(donorIndex, receiverIndex, type);
+    const amount = transferType(donorIndex, receiverIndex, type);
+    if (amount) route.moved = true;
+    moved += amount;
     if (!board[firstIndex] || !board[secondIndex]) break;
   }
   return moved;
@@ -224,6 +257,7 @@ function settlePlates(anchorIndex) {
   let totalSplit = 0;
   vacatedCells = new Set();
   mergedKindsByPlate = new Map();
+  mergeDirections = new Map();
 
   // First resolve every direct match touching the newly placed plate in a stable order.
   // Each transfer is partial when the receiver has limited room; no cake jumps a cell.
@@ -233,7 +267,32 @@ function settlePlates(anchorIndex) {
   }
 
   // Keep resolving direct neighbors and newly enabled chains until the board settles.
+  const seenStates = new Set();
+  let cyclePrevented = false;
   while (true) {
+    const boardState = board.map((plate) => plate ? `${plateId(plate)}:${typeCounts(plate).join(',')}` : '-').join('|');
+    const routeState = [...mergeDirections.entries()]
+      .map(([key, route]) => `${key}:${route.receiverIndex}:${route.moved ? 1 : 0}:${route.closed ? 1 : 0}`)
+      .sort()
+      .join('|');
+    const splitState = `${[...vacatedCells].sort((a, b) => a - b).join(',')};${[...mergedKindsByPlate.entries()]
+      .map(([index, types]) => `${index}:${[...types].sort((a, b) => a - b).join(',')}`)
+      .sort()
+      .join('|')}`;
+    const state = `${score};${boardState};${routeState};${splitState}`;
+    if (seenStates.has(state)) {
+      const cycleRoute = [...mergeDirections.values()].find((route) =>
+        route.moved && !route.closed && board[route.firstIndex] && board[route.secondIndex] &&
+        countType(board[route.firstIndex], route.type) && countType(board[route.secondIndex], route.type)
+      );
+      if (!cycleRoute) break;
+      cycleRoute.closed = true;
+      cyclePrevented = true;
+      seenStates.clear();
+      continue;
+    }
+    seenStates.add(state);
+
     let movedThisPass = 0;
     for (let index = 0; index < board.length; index++) {
       if (!board[index]) continue;
@@ -247,6 +306,7 @@ function settlePlates(anchorIndex) {
     totalSplit += splitThisPass;
     if (!movedThisPass && !splitThisPass) break;
   }
+  if (cyclePrevented) showToast('合流の往復を止めました');
 
   updateUnlocks();
   $('#score').textContent = score;
