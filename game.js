@@ -21,7 +21,9 @@ let unlocked = 3;
 let best = Number(localStorage.getItem('cake-sort-best') || 0);
 let vacatedCells = new Set();
 let mergedKindsByPlate = new Map();
-let mergeDirections = new Map();
+let mergePriorities = new WeakMap();
+let plateLineages = new WeakMap();
+let splitKindsHandled = new Set();
 const plateIds = new WeakMap();
 let nextPlateId = 1;
 
@@ -199,7 +201,33 @@ function transferType(donorIndex, receiverIndex, type) {
   return amount;
 }
 
-function mergePair(firstIndex, secondIndex, anchorIndex) {
+function buildMergePriorities(anchorIndex) {
+  mergePriorities = new WeakMap();
+  plateLineages = new WeakMap();
+  splitKindsHandled = new Set();
+  const plates = board
+    .map((plate, index) => plate ? { plate, index } : null)
+    .filter(Boolean);
+  for (const { plate } of plates) {
+    mergePriorities.set(plate, Array(CAKES.length).fill(0));
+    plateLineages.set(plate, plateId(plate));
+  }
+
+  for (let type = 0; type < CAKES.length; type++) {
+    const ranked = plates
+      .map(({ plate, index }) => ({ plate, index, count: countType(plate, type), tie: Math.random() }))
+      .sort((a, b) => {
+        if (a.index === anchorIndex) return b.index === anchorIndex ? 0 : -1;
+        if (b.index === anchorIndex) return 1;
+        return b.count - a.count || a.tie - b.tie;
+      });
+    ranked.forEach(({ plate }, rank) => {
+      mergePriorities.get(plate)[type] = ranked.length - rank;
+    });
+  }
+}
+
+function mergePair(firstIndex, secondIndex) {
   if (firstIndex > secondIndex) [firstIndex, secondIndex] = [secondIndex, firstIndex];
   if (!board[firstIndex] || !board[secondIndex]) return 0;
   let moved = 0;
@@ -207,45 +235,15 @@ function mergePair(firstIndex, secondIndex, anchorIndex) {
     const firstCount = countType(board[firstIndex], type);
     const secondCount = countType(board[secondIndex], type);
     if (!firstCount || !secondCount) continue;
-
-    const routeKey = `${firstIndex}:${secondIndex}:${type}`;
-    let route = mergeDirections.get(routeKey);
-    if (!route || route.firstPlate !== board[firstIndex] || route.secondPlate !== board[secondIndex]) {
-      const anchored = firstIndex === anchorIndex || secondIndex === anchorIndex;
-      let receiverIndex;
-      if (firstCount === secondCount) {
-        // Equal-count direction is random, then stays fixed for this pair this turn.
-        receiverIndex = Math.random() < 0.5 ? firstIndex : secondIndex;
-      } else if (anchored) {
-        // A newly placed middle plate can collect both sides in 3-1-2.
-        receiverIndex = anchorIndex;
-      } else {
-        receiverIndex = firstCount > secondCount ? firstIndex : secondIndex;
-      }
-      const alternate = receiverIndex === firstIndex ? secondIndex : firstIndex;
-      if (board[receiverIndex].length === CAPACITY && board[alternate].length < CAPACITY) receiverIndex = alternate;
-      route = {
-        firstPlate: board[firstIndex],
-        secondPlate: board[secondIndex],
-        firstIndex,
-        secondIndex,
-        type,
-        receiverIndex,
-        moved: false,
-        closed: false
-      };
-      mergeDirections.set(routeKey, route);
-    } else if (route.closed) {
-      continue;
-    } else if (!route.moved && board[route.receiverIndex].length === CAPACITY) {
-      const alternate = route.receiverIndex === firstIndex ? secondIndex : firstIndex;
-      if (board[alternate].length < CAPACITY) route.receiverIndex = alternate;
-    }
-
-    const receiverIndex = route.receiverIndex;
+    const firstPriority = mergePriorities.get(board[firstIndex])?.[type] || 0;
+    const secondPriority = mergePriorities.get(board[secondIndex])?.[type] || 0;
+    // A fixed total order for this turn makes every transfer move uphill, so
+    // chains cannot circulate. New split plates have the lowest priority.
+    const receiverIndex = firstPriority === secondPriority
+      ? (plateId(board[firstIndex]) < plateId(board[secondIndex]) ? firstIndex : secondIndex)
+      : (firstPriority > secondPriority ? firstIndex : secondIndex);
     const donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
     const amount = transferType(donorIndex, receiverIndex, type);
-    if (amount) route.moved = true;
     moved += amount;
     if (!board[firstIndex] || !board[secondIndex]) break;
   }
@@ -257,48 +255,23 @@ function settlePlates(anchorIndex) {
   let totalSplit = 0;
   vacatedCells = new Set();
   mergedKindsByPlate = new Map();
-  mergeDirections = new Map();
+  buildMergePriorities(anchorIndex);
 
   // First resolve every direct match touching the newly placed plate in a stable order.
-  // Each transfer is partial when the receiver has limited room; no cake jumps a cell.
+  // The new plate has top priority. Transfers are partial when it has limited room.
   for (const neighbor of neighbors(anchorIndex)) {
     if (!board[anchorIndex]) break;
-    totalMoved += mergePair(anchorIndex, neighbor, anchorIndex);
+    totalMoved += mergePair(anchorIndex, neighbor);
   }
 
   // Keep resolving direct neighbors and newly enabled chains until the board settles.
-  const seenStates = new Set();
-  let cyclePrevented = false;
   while (true) {
-    const boardState = board.map((plate) => plate ? `${plateId(plate)}:${typeCounts(plate).join(',')}` : '-').join('|');
-    const routeState = [...mergeDirections.entries()]
-      .map(([key, route]) => `${key}:${route.receiverIndex}:${route.moved ? 1 : 0}:${route.closed ? 1 : 0}`)
-      .sort()
-      .join('|');
-    const splitState = `${[...vacatedCells].sort((a, b) => a - b).join(',')};${[...mergedKindsByPlate.entries()]
-      .map(([index, types]) => `${index}:${[...types].sort((a, b) => a - b).join(',')}`)
-      .sort()
-      .join('|')}`;
-    const state = `${score};${boardState};${routeState};${splitState}`;
-    if (seenStates.has(state)) {
-      const cycleRoute = [...mergeDirections.values()].find((route) =>
-        route.moved && !route.closed && board[route.firstIndex] && board[route.secondIndex] &&
-        countType(board[route.firstIndex], route.type) && countType(board[route.secondIndex], route.type)
-      );
-      if (!cycleRoute) break;
-      cycleRoute.closed = true;
-      cyclePrevented = true;
-      seenStates.clear();
-      continue;
-    }
-    seenStates.add(state);
-
     let movedThisPass = 0;
     for (let index = 0; index < board.length; index++) {
       if (!board[index]) continue;
       for (const neighbor of neighbors(index)) {
         if (neighbor <= index || !board[neighbor]) continue;
-        movedThisPass += mergePair(index, neighbor, -1);
+        movedThisPass += mergePair(index, neighbor);
       }
     }
     totalMoved += movedThisPass;
@@ -306,7 +279,6 @@ function settlePlates(anchorIndex) {
     totalSplit += splitThisPass;
     if (!movedThisPass && !splitThisPass) break;
   }
-  if (cyclePrevented) showToast('合流の往復を止めました');
 
   updateUnlocks();
   $('#score').textContent = score;
@@ -326,7 +298,8 @@ function splitMergedFlavors(anchorIndex) {
     if (!plate) continue;
     const groups = typeCounts(plate)
       .map((count, type) => ({ type, count }))
-      .filter(({ type, count }) => count && mergedKindsByPlate.get(index)?.has(type))
+      .filter(({ type, count }) => count && mergedKindsByPlate.get(index)?.has(type) &&
+        !splitKindsHandled.has(`${plateLineages.get(plate)}:${type}`))
       .sort((a, b) => b.count - a.count || a.type - b.type);
     if (groups.length < 2) continue;
     const spareCells = neighbors(index).filter((neighbor) => vacatedCells.has(neighbor) && board[neighbor] === null);
@@ -337,9 +310,12 @@ function splitMergedFlavors(anchorIndex) {
       const destination = spareCells.shift();
       if (destination === undefined) break;
       removeSlices(plate, group.type, group.count);
-      board[destination] = Array(group.count).fill(group.type);
+      const separatedPlate = Array(group.count).fill(group.type);
+      board[destination] = separatedPlate;
+      plateLineages.set(separatedPlate, plateLineages.get(plate));
       vacatedCells.delete(destination);
       mergedKindsByPlate.get(index)?.delete(group.type);
+      splitKindsHandled.add(`${plateLineages.get(plate)}:${group.type}`);
       split++;
     }
   }
