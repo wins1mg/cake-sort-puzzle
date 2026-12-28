@@ -53,6 +53,8 @@ body {
 .grape { --cake: #9271c9; --frosting: #c9b1f4; --crumb: #ffe7ee; }
 .matcha { --cake: #6ca978; --frosting: #bce1a9; --crumb: #fff1d4; }
 .blueberry { --cake: #638ab9; --frosting: #adc8ed; --crumb: #fff2e9; }
+.vanilla { --cake: #c99d61; --frosting: #f4dcaa; --crumb: #fff8e7; }
+.peach { --cake: #e99373; --frosting: #ffd0a8; --crumb: #fff0d9; }
 .tray-heading { display: flex; align-items: baseline; justify-content: space-between; margin-top: 19px; color: #765b4d; font-size: 13px; font-weight: 900; }
 .tray-heading small { font-size: 9px; color: #ae9585; font-weight: 600; }
 .trays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }

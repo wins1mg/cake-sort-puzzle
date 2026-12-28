@@ -7,7 +7,9 @@ const CAKES = [
   { name: 'レモン', className: 'lemon' },
   { name: 'ぶどう', className: 'grape' },
   { name: '抹茶', className: 'matcha' },
-  { name: 'ブルーベリー', className: 'blueberry' }
+  { name: 'ブルーベリー', className: 'blueberry' },
+  { name: 'バニラ', className: 'vanilla' },
+  { name: 'もも', className: 'peach' }
 ];
 
 let board = Array(ROWS * COLS).fill(null);
@@ -24,12 +26,12 @@ const traysEl = $('#trays');
 $('#best').textContent = best;
 
 function updateUnlocks() {
-  const next = score >= 600 ? 6 : score >= 300 ? 5 : score >= 120 ? 4 : 3;
+  const next = score >= 900 ? 8 : score >= 700 ? 7 : score >= 500 ? 6 : score >= 350 ? 5 : score >= 200 ? 4 : 3;
   if (next > unlocked) {
     unlocked = next;
     showToast(`${CAKES[unlocked - 1].name}ケーキが仲間入り！`);
   }
-  $('#cakeCount').textContent = `${unlocked} / 6 種`;
+  $('#cakeCount').textContent = `${unlocked} / 8 種`;
 }
 
 function makeTray() {
@@ -134,14 +136,15 @@ function removeSlices(slices, type, amount) {
 }
 
 function moveSharedSlices(firstIndex, secondIndex) {
-  let changed = false;
-  for (let type = 0; type < unlocked; type++) {
+  let moved = 0;
+  let cleared = 0;
+  for (let type = 0; type < CAKES.length; type++) {
     const first = board[firstIndex];
     const second = board[secondIndex];
     if (!first || !second) break;
     const firstCount = first.filter((slice) => slice === type).length;
     const secondCount = second.filter((slice) => slice === type).length;
-    if (firstCount === secondCount || (!firstCount && !secondCount)) continue;
+    if (!firstCount || !secondCount || firstCount === secondCount) continue;
 
     const donorIndex = firstCount < secondCount ? firstIndex : secondIndex;
     const receiverIndex = donorIndex === firstIndex ? secondIndex : firstIndex;
@@ -154,28 +157,33 @@ function moveSharedSlices(firstIndex, secondIndex) {
 
     removeSlices(donor, type, amount);
     receiver.push(...Array(amount).fill(type));
-    changed = true;
+    moved += amount;
 
     if (donor.length === 0) board[donorIndex] = null;
     const completed = CAKES.findIndex((_, cakeType) => receiver.filter((slice) => slice === cakeType).length === CAPACITY);
     if (completed !== -1) {
       board[receiverIndex] = null;
       score += 100;
-      $('#score').textContent = score;
+      cleared++;
       showToast('ケーキ完成！ +100');
     }
   }
-  return changed;
+  return { moved, cleared };
 }
 
 function settlePlates() {
+  let totalMoved = 0;
+  let totalCleared = 0;
   for (let pass = 0; pass < 40; pass++) {
     let changed = false;
     for (let index = 0; index < board.length; index++) {
       if (!board[index]) continue;
       for (const neighbor of neighbors(index)) {
         if (neighbor <= index || !board[neighbor]) continue;
-        if (moveSharedSlices(index, neighbor)) changed = true;
+        const result = moveSharedSlices(index, neighbor);
+        if (result.moved) changed = true;
+        totalMoved += result.moved;
+        totalCleared += result.cleared;
         if (!board[index]) break;
       }
     }
@@ -188,6 +196,23 @@ function settlePlates() {
     localStorage.setItem('cake-sort-best', best);
     $('#best').textContent = best;
   }
+  return { moved: totalMoved, cleared: totalCleared };
+}
+
+function noMoveHint(index) {
+  const adjacent = neighbors(index).map((neighbor) => board[neighbor]).filter(Boolean);
+  if (!adjacent.length) return 'となりにお皿がありません';
+  const placed = board[index];
+  const shared = adjacent.flatMap((plate) => CAKES.map((_, type) => ({
+    type,
+    from: placed.filter((slice) => slice === type).length,
+    to: plate.filter((slice) => slice === type).length,
+    full: plate.length === CAPACITY
+  }))).filter(({ from, to }) => from && to);
+  if (!shared.length) return 'となりのお皿に同じケーキがありません';
+  if (shared.some(({ from, to }) => from === to)) return '同じ数のケーキは移動しません';
+  if (shared.every(({ full }) => full)) return '移動先のお皿が満杯です';
+  return '今回はケーキが移動しませんでした';
 }
 
 function hasMove() {
@@ -206,7 +231,8 @@ function place(index) {
   board[index] = [...trays[selectedTray]];
   trays[selectedTray] = null;
   selectedTray = null;
-  settlePlates();
+  const result = settlePlates();
+  if (!result.moved) showToast(noMoveHint(index));
   renderBoard();
   renderTrays();
   if (!hasMove()) {
