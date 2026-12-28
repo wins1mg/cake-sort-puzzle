@@ -42,39 +42,15 @@ body {
 .plate { width: 86%; height: 86%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(ellipse at 34% 24%, #fffefa 0 44%, #fffaf2 55%, #ead7c5 57% 60%, #fffdf8 62% 67%, #d9bea4 69%, #f8ede0 72%); display: block; position: relative; box-shadow: 0 4px 7px #75513a28, inset 0 1px 2px #fff; overflow: hidden; }
 .plate::after { content: ''; position: absolute; inset: 5%; border-radius: 50%; border: 1px solid #fff9f0; box-shadow: inset 0 1px 2px #b08d6c12; pointer-events: none; }
 .slice-art { position: absolute; inset: 6%; }
-.slice { position: absolute; inset: 0; transform: rotate(var(--slice-turn)) scale(.965); transform-origin: 50% 50%; }
-.slice svg { width: 100%; height: 100%; overflow: visible; }
-.cake-shadow { fill: #54382e; opacity: .22; transform: translateY(2.3px); }
-.cake-side { fill: var(--side); stroke: var(--outline); stroke-width: .8; stroke-linejoin: round; }
-.cake-side-cream { fill: var(--side-cream); stroke: var(--outline); stroke-width: .25; }
-.cake-side-crumb { fill: var(--side-crumb); stroke: var(--outline); stroke-width: .2; }
-.cake-top { fill: var(--frosting); stroke: var(--outline); stroke-width: .6; stroke-linejoin: round; filter: drop-shadow(0 1px 1px #57372945); }
-.cake-top-highlight { fill: none; stroke: #fff9ed; stroke-width: .65; stroke-linecap: round; opacity: .82; }
-.slice-edge { fill: none; stroke: #fff8ec; stroke-width: .7; stroke-linejoin: round; }
-.topping { stroke: #fff9ef; stroke-width: .55; stroke-linecap: round; stroke-linejoin: round; }
-.berry { fill: #df5266; stroke: #9b4050; }
-.berry .fruit-leaf { fill: #77a96b; stroke: #527d4d; }
-.choco { fill: #f0cf99; stroke: #54352f; }
-.choco path:last-child { fill: none; stroke: #f6d39c; stroke-width: 1.1; }
-.citrus { fill: #fff3a5; stroke: #b58a23; }
-.citrus path { fill: none; stroke: #d9ab32; stroke-width: .65; }
-.grapes { fill: #8960ad; stroke: #624778; }
-.grapes .fruit-leaf { fill: #84a76b; stroke: #5c8054; stroke-width: .8; }
-.matcha-leaf { fill: #d9edb3; stroke: #4f7b53; }
-.matcha-leaf path:last-child { fill: none; stroke: #628b5a; stroke-width: .7; }
-.blueberries { fill: #5474aa; stroke: #e9edf4; stroke-width: .7; }
-.vanilla { fill: #fff4df; stroke: #d6a966; stroke-width: .65; }
-.vanilla path:last-child { fill: none; stroke: #dfa964; stroke-width: .65; }
-.peach-slice { fill: #ffb17d; stroke: #b96150; }
-.peach-slice path:last-child { fill: none; stroke: #ffe8c8; stroke-width: .7; }
-.strawberry { --side: #bd4d60; --side-cream: #ffe3dd; --side-crumb: #eeb18f; --outline: #a74b52; --frosting: #ffc4cf; }
-.chocolate { --side: #50302c; --side-cream: #e5bd9a; --side-crumb: #94604e; --outline: #4e302d; --frosting: #a86b55; }
-.lemon { --side: #d8a93c; --side-cream: #fff4c5; --side-crumb: #edce87; --outline: #ad842d; --frosting: #fff0a3; }
-.grape { --side: #7553a8; --side-cream: #f6e4f1; --side-crumb: #c5a3d3; --outline: #6d528d; --frosting: #d0b8f4; }
-.matcha { --side: #52845e; --side-cream: #f5efda; --side-crumb: #bdc98b; --outline: #4f7650; --frosting: #c2e4ac; }
-.blueberry { --side: #4a6998; --side-cream: #f4e4df; --side-crumb: #b2a8c4; --outline: #526c91; --frosting: #b7cfef; }
-.vanilla { --side: #ac8050; --side-cream: #fff5da; --side-crumb: #e5c691; --outline: #967046; --frosting: #f7e1b5; }
-.peach { --side: #c9775e; --side-cream: #ffead6; --side-crumb: #e8b287; --outline: #ae654f; --frosting: #ffd4ad; }
+.slice { position: absolute; inset: 0; transform: rotate(var(--slice-turn)) scale(.965); transform-origin: 50% 50%; background-image: url('./cake-slices.png'); background-repeat: no-repeat; background-size: 400% 200%; filter: drop-shadow(0 2px 2px #68442c38); }
+.slice.strawberry { background-position: 0% 0%; }
+.slice.chocolate { background-position: 33.333% 0%; }
+.slice.lemon { background-position: 66.667% 0%; }
+.slice.grape { background-position: 100% 0%; }
+.slice.matcha { background-position: 0% 100%; }
+.slice.blueberry { background-position: 33.333% 100%; }
+.slice.vanilla { background-position: 66.667% 100%; }
+.slice.peach { background-position: 100% 100%; }
 .tray-heading { display: flex; align-items: baseline; justify-content: space-between; margin-top: 19px; color: #765b4d; font-size: 13px; font-weight: 900; }
 .tray-heading small { font-size: 9px; color: #ae9585; font-weight: 600; }
 .trays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }

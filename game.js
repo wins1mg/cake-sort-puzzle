@@ -73,25 +73,10 @@ function renderPlate(slices, small = false) {
     const slice = document.createElement('span');
     slice.className = `slice ${CAKES[type].className}`;
     slice.style.setProperty('--slice-turn', `${index * 60}deg`);
-    slice.innerHTML = `<svg viewBox="0 0 40 40" focusable="false"><path class="cake-shadow" d="M20 19 8.6 4.8Q20 -2 31.4 4.8Z" transform="translate(0 3)"/><path class="cake-side" d="M20 19 8.6 4.8Q20 -2 31.4 4.8Z" transform="translate(0 2.6)"/><path class="cake-side-cream" d="M9.1 5.7Q20 -.7 30.9 5.7l-.2 1.1Q20 .5 9.3 6.8Z"/><path class="cake-side-crumb" d="M9.3 6.8Q20 .5 30.7 6.8l-.2 1.3Q20 1.8 9.5 8.1Z"/><path class="cake-top" d="M20 19 8.6 4.8Q20 -2 31.4 4.8Z"/><path class="cake-top-highlight" d="M12 5.2Q20 1.1 28 5.2"/><path class="slice-edge" d="M20 19 8.6 4.8Q20 -2 31.4 4.8Z"/>${cakeDecoration(type)}</svg>`;
     art.append(slice);
   });
   plate.append(art);
   return plate;
-}
-
-function cakeDecoration(type) {
-  const decorations = [
-    '<g class="topping berry"><path d="M20 4q-2-3-5-1m5 1q2-3 5-1" class="fruit-leaf"/><path d="M20 5c-7-1-8 5 0 10 8-5 7-11 0-10Z"/></g>',
-    '<g class="topping choco"><path d="M15 4h10v7H15z"/><path d="M20 4v7m-5-3h5m0-2h5"/></g>',
-    '<g class="topping citrus"><path d="M13 9a7 7 0 0 1 14 0Z"/><path d="M16 8l2 1m2-2v2m2-1-2 2"/></g>',
-    '<g class="topping grapes"><path d="M20 5c-5-3-9 1-7 5 1 3 5 4 7 2 3 2 7 0 7-3 0-4-4-6-7-4Z"/><path d="M20 5q1-4 5-3m-5 4 4-4" class="fruit-leaf"/></g>',
-    '<g class="topping matcha-leaf"><path d="M12 11q1-9 15-9-1 12-12 12Z"/><path d="m14 12 10-8m-6 5V5m2 1h3"/></g>',
-    '<g class="topping blueberries"><circle cx="20" cy="8" r="5.2"/><path d="m17.5 5 2.5 1 2.5-1m-5 5 2.5-1 2.5 1m-5-5-1 2.5 1 2.5m5-5 1 2.5-1 2.5"/></g>',
-    '<g class="topping vanilla"><path d="M14 10q1-6 6-6t6 6q-4-2-6 1t-6-1Z"/><path d="M17 8q3-3 6 0"/></g>',
-    '<g class="topping peach-slice"><path d="M13 10a7 7 0 0 1 14 0Z"/><path d="M20 4v6m-4-5 4 5m4-5-4 5"/></g>'
-  ];
-  return decorations[type] || '';
 }
 
 function renderBoard() {
