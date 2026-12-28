@@ -135,7 +135,7 @@ function removeSlices(slices, type, amount) {
   }
 }
 
-function moveSharedSlices(firstIndex, secondIndex) {
+function moveSharedSlices(firstIndex, secondIndex, anchorIndex) {
   let moved = 0;
   let cleared = 0;
   for (let type = 0; type < CAKES.length; type++) {
@@ -144,10 +144,19 @@ function moveSharedSlices(firstIndex, secondIndex) {
     if (!first || !second) break;
     const firstCount = first.filter((slice) => slice === type).length;
     const secondCount = second.filter((slice) => slice === type).length;
-    if (!firstCount || !secondCount || firstCount === secondCount) continue;
+    if (!firstCount || !secondCount) continue;
 
-    const donorIndex = firstCount < secondCount ? firstIndex : secondIndex;
-    const receiverIndex = donorIndex === firstIndex ? secondIndex : firstIndex;
+    let donorIndex;
+    let receiverIndex;
+    if (firstCount === secondCount) {
+      receiverIndex = firstIndex === anchorIndex ? firstIndex : secondIndex === anchorIndex ? secondIndex : firstIndex;
+      const otherIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
+      if (board[receiverIndex].length === CAPACITY && board[otherIndex].length < CAPACITY) receiverIndex = otherIndex;
+      donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
+    } else {
+      receiverIndex = firstCount > secondCount ? firstIndex : secondIndex;
+      donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
+    }
     const donor = board[donorIndex];
     const receiver = board[receiverIndex];
     const donorCount = donor.filter((slice) => slice === type).length;
@@ -171,7 +180,7 @@ function moveSharedSlices(firstIndex, secondIndex) {
   return { moved, cleared };
 }
 
-function settlePlates() {
+function settlePlates(anchorIndex) {
   let totalMoved = 0;
   let totalCleared = 0;
   for (let pass = 0; pass < 40; pass++) {
@@ -180,7 +189,7 @@ function settlePlates() {
       if (!board[index]) continue;
       for (const neighbor of neighbors(index)) {
         if (neighbor <= index || !board[neighbor]) continue;
-        const result = moveSharedSlices(index, neighbor);
+        const result = moveSharedSlices(index, neighbor, anchorIndex);
         if (result.moved) changed = true;
         totalMoved += result.moved;
         totalCleared += result.cleared;
@@ -210,8 +219,10 @@ function noMoveHint(index) {
     full: plate.length === CAPACITY
   }))).filter(({ from, to }) => from && to);
   if (!shared.length) return 'となりのお皿に同じケーキがありません';
-  if (shared.some(({ from, to }) => from === to)) return '同じ数のケーキは移動しません';
-  if (shared.every(({ full }) => full)) return '移動先のお皿が満杯です';
+  if (shared.every(({ from, to, full }) => {
+    const receiverIsPlacedPlate = from === to || from > to;
+    return receiverIsPlacedPlate ? placed.length === CAPACITY : full;
+  })) return '移動先のお皿が満杯です';
   return '今回はケーキが移動しませんでした';
 }
 
@@ -231,7 +242,7 @@ function place(index) {
   board[index] = [...trays[selectedTray]];
   trays[selectedTray] = null;
   selectedTray = null;
-  const result = settlePlates();
+  const result = settlePlates(index);
   if (!result.moved) showToast(noMoveHint(index));
   renderBoard();
   renderTrays();

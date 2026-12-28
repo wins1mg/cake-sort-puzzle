@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fff8ee">
   <title>おかしのアトリエ | ケーキパズル</title>
-  <link rel="stylesheet" href="style.css?v=20261228-2">
+  <link rel="stylesheet" href="style.css?v=20261228-3">
 </head>
 <body>
   <main class="shell">
@@ -47,8 +47,8 @@
     <ol>
       <li>下のお皿をひとつ選び、ボードの空いている場所に置きます。</li>
       <li>お皿には複数の種類の切れ端が混ざることがあります。切れ端の数は絵で見分けます。</li>
-      <li>上下左右のお皿に同じ種類があれば、その種類が多い方へ少ない方の切れ端が移ります。移動は連鎖します。同数、または移動先が満杯なら動きません。動かなかった理由も表示します。</li>
-      <li>一皿は最大6切れ。移動先が満杯なら、入る分だけ移ります。同じ種類が6切れそろうと皿ごと消えて100点です。</li>
+      <li>上下左右のお皿に同じ種類があれば、その種類が多い方へ少ない方の切れ端が移ります。同数なら新しく置いたお皿側へ合流します。移動は連鎖し、縦横の複数のお皿を順に確認します。</li>
+      <li>一皿は最大6切れ。移動先が満杯なら移動できません。同じ種類が6切れそろうと皿ごと消えて100点です。動かなかった場合は理由が表示されます。</li>
       <li>3つのお皿を置ききると、次のお皿がやってきます。</li>
       <li>盤面は4列×5行。空きマスがなくなるとゲームオーバーです。スコアに応じてケーキの種類が3種類から最大8種類まで増えます。</li>
     </ol>
@@ -59,6 +59,6 @@
     <p>今回のスコア</p><strong id="finalScore" class="final-score">0</strong>
     <button class="primary" id="playAgain">もう一度遊ぶ</button>
   </dialog>
-  <script src="game.js?v=20261228-2"></script>
+  <script src="game.js?v=20261228-3"></script>
 </body>
 </html>
