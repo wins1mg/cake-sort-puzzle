@@ -20,6 +20,7 @@ let over = false;
 let unlocked = 3;
 let best = Number(localStorage.getItem('cake-sort-best') || 0);
 let vacatedCells = new Set();
+let mergedKindsByPlate = new Map();
 
 const $ = (selector) => document.querySelector(selector);
 const boardEl = $('#board');
@@ -195,6 +196,8 @@ function moveSharedSlices(firstIndex, secondIndex, anchorIndex) {
 
     removeSlices(donor, type, amount);
     receiver.push(...Array(amount).fill(type));
+    if (!mergedKindsByPlate.has(receiverIndex)) mergedKindsByPlate.set(receiverIndex, new Set());
+    mergedKindsByPlate.get(receiverIndex).add(type);
     moved += amount;
 
     if (donor.length === 0) {
@@ -212,55 +215,11 @@ function moveSharedSlices(firstIndex, secondIndex, anchorIndex) {
   return { moved, cleared };
 }
 
-function mergeAroundPlacedPlate(anchorIndex) {
-  let moved = 0;
-  let cleared = 0;
-  const participants = [anchorIndex, ...neighbors(anchorIndex)].filter((index) => board[index]);
-
-  // Resolve each flavor against every plate touching the newly placed plate.
-  // Pairwise mutation can consume the anchor's last slice of a flavor on one
-  // side before another matching neighbor is considered.
-  for (let type = 0; type < CAKES.length; type++) {
-    const candidates = participants
-      .filter((index) => board[index]?.includes(type))
-      .map((index) => ({ index, count: board[index].filter((slice) => slice === type).length }))
-      .sort((a, b) => b.count - a.count || (a.index === anchorIndex ? -1 : b.index === anchorIndex ? 1 : a.index - b.index));
-    if (candidates.length < 2) continue;
-
-    const receiverIndex = candidates[0].index;
-    for (const candidate of candidates.slice(1)) {
-      const donor = board[candidate.index];
-      const receiver = board[receiverIndex];
-      if (!donor || !receiver) continue;
-      const amount = Math.min(candidate.count, CAPACITY - receiver.length);
-      if (amount <= 0) continue;
-      removeSlices(donor, type, amount);
-      receiver.push(...Array(amount).fill(type));
-      moved += amount;
-      if (donor.length === 0) {
-        board[candidate.index] = null;
-        vacatedCells.add(candidate.index);
-      }
-      const completed = CAKES.findIndex((_, cakeType) => receiver.filter((slice) => slice === cakeType).length === CAPACITY);
-      if (completed !== -1) {
-        board[receiverIndex] = null;
-        score += 100;
-        cleared++;
-        showToast('ケーキ完成！ +100');
-        break;
-      }
-    }
-  }
-  return { moved, cleared };
-}
-
 function settlePlates(anchorIndex) {
   let totalMoved = 0;
   let totalCleared = 0;
   vacatedCells = new Set();
-  const around = mergeAroundPlacedPlate(anchorIndex);
-  totalMoved += around.moved;
-  totalCleared += around.cleared;
+  mergedKindsByPlate = new Map();
   for (let pass = 0; pass < 40; pass++) {
     let changed = false;
     for (let index = 0; index < board.length; index++) {
@@ -295,11 +254,13 @@ function splitMixedPlates(anchorIndex) {
     if (!plate) continue;
     const groups = typeCounts(plate).map((count, type) => ({ type, count })).filter(({ count }) => count > 0)
       .sort((a, b) => b.count - a.count || a.type - b.type);
-    if (groups.length < 2) continue;
+    const mergedGroups = groups.filter(({ type }) => mergedKindsByPlate.get(index)?.has(type))
+      .sort((a, b) => b.count - a.count || a.type - b.type);
+    if (mergedGroups.length < 2) continue;
     const spareCells = neighbors(index).filter((neighbor) => vacatedCells.has(neighbor) && board[neighbor] === null);
     if (!spareCells.length) continue;
-    groups.shift();
-    for (const group of groups) {
+    mergedGroups.shift();
+    for (const group of mergedGroups) {
       const destination = spareCells.shift();
       if (destination === undefined) break;
       removeSlices(plate, group.type, group.count);
