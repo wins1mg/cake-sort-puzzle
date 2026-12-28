@@ -261,23 +261,27 @@ function mergePass(anchorIndex, anchorPlate) {
               (priority === bestPriority && plateId(board[index]) < plateId(board[best])) ? index : best;
           });
 
-      // Build a spanning tree toward the chosen receiver, then process its
-      // leaves first. This lets a middle plate collect from the far side
-      // before it empties into the next plate and disappears.
-      const visited = new Set([root]);
-      const queue = [{ index: root, depth: 0 }];
-      const edges = [];
+      // Measure each plate's shortest distance to the root. Consider every
+      // adjacent edge that moves closer, not just one spanning-tree route;
+      // a full branch can then be bypassed through another open branch.
+      const distance = new Map([[root, 0]]);
+      const queue = [root];
       for (let cursor = 0; cursor < queue.length; cursor++) {
         const current = queue[cursor];
-        for (const neighbor of neighbors(current.index)) {
-          if (!component.has(neighbor) || visited.has(neighbor)) continue;
-          visited.add(neighbor);
-          const depth = current.depth + 1;
-          queue.push({ index: neighbor, depth });
-          edges.push({ donor: neighbor, receiver: current.index, depth });
+        for (const neighbor of neighbors(current)) {
+          if (!component.has(neighbor) || distance.has(neighbor)) continue;
+          distance.set(neighbor, distance.get(current) + 1);
+          queue.push(neighbor);
         }
       }
-      edges.sort((a, b) => b.depth - a.depth || a.donor - b.donor);
+      const edges = [];
+      for (const donor of component) {
+        for (const receiver of neighbors(donor)) {
+          if (!component.has(receiver) || distance.get(donor) <= distance.get(receiver)) continue;
+          edges.push({ donor, receiver, depth: distance.get(donor) });
+        }
+      }
+      edges.sort((a, b) => b.depth - a.depth || a.donor - b.donor || a.receiver - b.receiver);
       for (const edge of edges) {
         if (!board[edge.donor] || !board[edge.receiver]) continue;
         if (!countType(board[edge.donor], type) || !countType(board[edge.receiver], type)) continue;
