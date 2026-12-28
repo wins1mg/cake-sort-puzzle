@@ -19,6 +19,7 @@ let score = 0;
 let over = false;
 let unlocked = 3;
 let best = Number(localStorage.getItem('cake-sort-best') || 0);
+let vacatedCells = new Set();
 
 const $ = (selector) => document.querySelector(selector);
 const boardEl = $('#board');
@@ -71,11 +72,25 @@ function renderPlate(slices, small = false) {
     const slice = document.createElement('span');
     slice.className = `slice ${CAKES[type].className}`;
     slice.style.setProperty('--slice-turn', `${index * 60}deg`);
-    slice.innerHTML = '<svg viewBox="0 0 40 40" focusable="false"><path class="cake-body" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/><path class="cake-cream" d="M12.8 8.8 9.4 3.5a19.6 19.6 0 0 1 21.2 0l-3.4 5.3a13.2 13.2 0 0 0-14.4 0Z"/><path class="cake-crumb" d="M16.8 15 14 10.6a11.2 11.2 0 0 1 12 0L23.2 15a5.8 5.8 0 0 0-6.4 0Z"/><path class="slice-edge" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/></svg>';
+    slice.innerHTML = `<svg viewBox="0 0 40 40" focusable="false"><path class="cake-body" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/><path class="cake-cream" d="M12.8 8.8 9.4 3.5a19.6 19.6 0 0 1 21.2 0l-3.4 5.3a13.2 13.2 0 0 0-14.4 0Z"/><path class="cake-crumb" d="M16.8 15 14 10.6a11.2 11.2 0 0 1 12 0L23.2 15a5.8 5.8 0 0 0-6.4 0Z"/><path class="slice-edge" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/>${cakeDecoration(type)}</svg>`;
     art.append(slice);
   });
   plate.append(art);
   return plate;
+}
+
+function cakeDecoration(type) {
+  const decorations = [
+    '<g class="topping berry"><path d="M16 7q4-5 8 0l-4 4Z"/><circle cx="17" cy="8" r="1.4"/><circle cx="23" cy="8" r="1.4"/><path d="m19 10 1 1 1-1"/></g>',
+    '<g class="topping choco"><path d="M16 6h8v5h-8z"/><path d="M17 7v3m3-3v3m3-3v3"/><path d="M15 13q2-2 4 0t4 0"/></g>',
+    '<g class="topping citrus"><circle cx="20" cy="8" r="4"/><circle cx="20" cy="8" r=".9"/><path d="m20 4v8M16 8h8m-6.8-2.8 5.6 5.6m0-5.6-5.6 5.6"/></g>',
+    '<g class="topping grapes"><circle cx="17" cy="7" r="2.2"/><circle cx="22" cy="7" r="2.2"/><circle cx="19.5" cy="10.5" r="2.2"/><path d="M18 4q1-2 3-1"/></g>',
+    '<g class="topping matcha-leaf"><path d="M14 10q1-7 11-7-1 9-9 9Z"/><path d="m16 11 7-6m-4 3 0-3m1 2 3 0"/></g>',
+    '<g class="topping blueberries"><circle cx="16" cy="8" r="2.1"/><circle cx="20" cy="6" r="2.1"/><circle cx="24" cy="8" r="2.1"/><circle cx="18" cy="11" r="2.1"/><circle cx="22" cy="11" r="2.1"/></g>',
+    '<g class="topping sprinkles"><path d="m16 7 2 1m1-3 1 2m3-1-1 2m-6 3 2-1m4 1 2-1"/></g>',
+    '<g class="topping peach-slice"><path d="M15 10a5 5 0 0 1 10 0Z"/><path d="M20 5v5m-3-4 2 4m4-4-2 4"/></g>'
+  ];
+  return decorations[type] || '';
 }
 
 function renderBoard() {
@@ -106,6 +121,20 @@ function renderTrays() {
       renderBoard();
     });
     traysEl.append(button);
+  });
+}
+
+function renderCatalogue() {
+  const catalog = $('#cakeCatalog');
+  catalog.innerHTML = '';
+  CAKES.forEach((cake, type) => {
+    const item = document.createElement('div');
+    item.className = `catalog-cake ${cake.className}`;
+    item.append(renderPlate([type], true));
+    const name = document.createElement('span');
+    name.textContent = cake.name;
+    item.append(name);
+    catalog.append(item);
   });
 }
 
@@ -168,7 +197,10 @@ function moveSharedSlices(firstIndex, secondIndex, anchorIndex) {
     receiver.push(...Array(amount).fill(type));
     moved += amount;
 
-    if (donor.length === 0) board[donorIndex] = null;
+    if (donor.length === 0) {
+      board[donorIndex] = null;
+      vacatedCells.add(donorIndex);
+    }
     const completed = CAKES.findIndex((_, cakeType) => receiver.filter((slice) => slice === cakeType).length === CAPACITY);
     if (completed !== -1) {
       board[receiverIndex] = null;
@@ -183,6 +215,7 @@ function moveSharedSlices(firstIndex, secondIndex, anchorIndex) {
 function settlePlates(anchorIndex) {
   let totalMoved = 0;
   let totalCleared = 0;
+  vacatedCells = new Set();
   for (let pass = 0; pass < 40; pass++) {
     let changed = false;
     for (let index = 0; index < board.length; index++) {
@@ -198,6 +231,7 @@ function settlePlates(anchorIndex) {
     }
     if (!changed) break;
   }
+  const splitCount = splitMixedPlates(anchorIndex);
   updateUnlocks();
   $('#score').textContent = score;
   if (score > best) {
@@ -205,7 +239,32 @@ function settlePlates(anchorIndex) {
     localStorage.setItem('cake-sort-best', best);
     $('#best').textContent = best;
   }
-  return { moved: totalMoved, cleared: totalCleared };
+  return { moved: totalMoved, cleared: totalCleared, split: splitCount };
+}
+
+function splitMixedPlates(anchorIndex) {
+  const order = [anchorIndex, ...board.map((_, index) => index).filter((index) => index !== anchorIndex)];
+  let splitCount = 0;
+  for (const index of order) {
+    const plate = board[index];
+    if (!plate) continue;
+    const groups = typeCounts(plate).map((count, type) => ({ type, count })).filter(({ count }) => count > 0)
+      .sort((a, b) => b.count - a.count || a.type - b.type);
+    if (groups.length < 2) continue;
+    const spareCells = neighbors(index).filter((neighbor) => vacatedCells.has(neighbor) && board[neighbor] === null);
+    if (!spareCells.length) continue;
+    groups.shift();
+    for (const group of groups) {
+      const destination = spareCells.shift();
+      if (destination === undefined) break;
+      removeSlices(plate, group.type, group.count);
+      board[destination] = Array(group.count).fill(group.type);
+      vacatedCells.delete(destination);
+      splitCount++;
+    }
+  }
+  if (splitCount) showToast('ケーキの種類ごとにお皿を分けました');
+  return splitCount;
 }
 
 function noMoveHint(index) {
@@ -276,3 +335,4 @@ $('#playAgain').addEventListener('click', reset);
 updateUnlocks();
 newTrays();
 renderBoard();
+renderCatalogue();

@@ -47,6 +47,21 @@ body {
 .cake-cream { fill: var(--frosting); opacity: .96; }
 .cake-crumb { fill: var(--crumb); opacity: .88; }
 .slice-edge { fill: none; stroke: #fff7ed; stroke-width: .65; stroke-linejoin: round; }
+.topping { stroke: #fff9ef; stroke-width: .55; stroke-linecap: round; stroke-linejoin: round; }
+.berry { fill: #d84660; stroke: #8b3542; }
+.berry path:first-child { fill: #6da970; stroke: #4b7951; }
+.choco { fill: #f0cf99; stroke: #54352f; }
+.choco path:last-child { fill: none; stroke: #f6d39c; stroke-width: 1.1; }
+.citrus { fill: #fff3a5; stroke: #b58a23; }
+.citrus path { fill: none; stroke: #d9ab32; stroke-width: .65; }
+.grapes { fill: #8052a8; stroke: #563c74; }
+.grapes path { fill: none; stroke: #608450; stroke-width: 1; }
+.matcha-leaf { fill: #d9edb3; stroke: #4f7b53; }
+.matcha-leaf path:last-child { fill: none; stroke: #628b5a; stroke-width: .7; }
+.blueberries { fill: #355a9c; stroke: #f4edf8; stroke-width: .7; }
+.sprinkles { fill: none; stroke: #d66d72; stroke-width: 1.2; }
+.peach-slice { fill: #ffb17d; stroke: #b96150; }
+.peach-slice path:last-child { fill: none; stroke: #ffe8c8; stroke-width: .7; }
 .strawberry { --cake: #e86d7c; --frosting: #ffc9d2; --crumb: #fff2e8; }
 .chocolate { --cake: #70473e; --frosting: #a26a54; --crumb: #f7d7a8; }
 .lemon { --cake: #efc84f; --frosting: #fff0a7; --crumb: #fff9e4; }
@@ -64,6 +79,17 @@ body {
 .tray.used { opacity: .35; cursor: default; box-shadow: none; }
 .plate-small { width: 58px; }
 footer { text-align: center; color: #b49a89; font-size: 10px; margin-top: 17px; }
+.cake-catalogue { margin-top: 15px; border: 1px solid #f1e2d2; border-radius: 15px; background: #fffdf9; box-shadow: var(--shadow); }
+.cake-catalogue summary { cursor: pointer; padding: 12px 14px; color: #765b4d; font-size: 12px; font-weight: 900; list-style: none; }
+.cake-catalogue summary::-webkit-details-marker { display: none; }
+.cake-catalogue summary::after { content: '＋'; float: right; color: #d58b86; }
+.cake-catalogue[open] summary::after { content: '−'; }
+.cake-catalogue summary small { margin-left: 5px; color: #ae9585; font-size: 9px; font-weight: 600; }
+.catalog-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 0 10px 12px; }
+.catalog-cake { min-height: 78px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; border: 1px solid #f4e8dc; border-radius: 12px; background: #fff9f2; color: #795b4d; font-size: 10px; font-weight: 800; }
+.catalog-cake .plate { width: 42px; }
+.catalog-cake .slice-art { inset: 8%; }
+.catalog-cake .slice { transform: rotate(0deg); }
 .toast { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: white; font-weight: 900; font-size: clamp(16px, 5vw, 24px); text-shadow: 0 2px 5px #81594d; opacity: 0; }
 .toast.show { animation: toast .9s ease; }
 @keyframes toast { 15% { opacity: 1; transform: translateY(-3px); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-15px); } }
