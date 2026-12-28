@@ -70,24 +70,12 @@ function renderPlate(slices, small = false) {
   const art = document.createElement('span');
   art.className = 'slice-art';
   const orderedSlices = CAKES.flatMap((_, type) => slices.filter((slice) => slice === type));
-  // Six fixed wedge slots make the pieces read as a sliced cake. Grouping the
-  // flavors first keeps matching slices together on a mixed plate.
-  const slots = [
-    { x: 50, y: 24, turn: 0 },
-    { x: 73, y: 37, turn: 60 },
-    { x: 73, y: 63, turn: 120 },
-    { x: 50, y: 76, turn: 180 },
-    { x: 27, y: 63, turn: 240 },
-    { x: 27, y: 37, turn: 300 }
-  ];
+  // Each wedge pivots at its tip, so the six slices make one pie instead of
+  // six separately rotated cakes. Sorting by flavor keeps matching wedges together.
   orderedSlices.forEach((type, index) => {
     const slice = document.createElement('span');
     slice.className = `slice ${CAKES[type].className}`;
-    const slot = slots[index];
-    slice.style.setProperty('--slice-x', `${slot.x}%`);
-    slice.style.setProperty('--slice-y', `${slot.y}%`);
-    slice.style.setProperty('--slice-size', '54%');
-    slice.style.setProperty('--slice-turn', `${slot.turn}deg`);
+    slice.style.setProperty('--slice-turn', `${index * 60}deg`);
     art.append(slice);
   });
   plate.append(art);

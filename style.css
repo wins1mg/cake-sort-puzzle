@@ -41,7 +41,7 @@ body {
 .cell.occupied { background: #fff4e8; }
 .plate { width: 86%; height: 86%; aspect-ratio: 1; border: 1px solid #e9e7e2; border-radius: 50%; background: radial-gradient(ellipse at 34% 24%, #fff 0 60%, #fcfbf9 82%, #f1efeb 100%); display: block; position: relative; box-shadow: 0 3px 7px #40362a20, inset 0 1px 2px #fff; overflow: hidden; }
 .slice-art { position: absolute; inset: 5%; }
-.slice { position: absolute; left: var(--slice-x); top: var(--slice-y); width: var(--slice-size); height: var(--slice-size); transform: translate(-50%, -50%) rotate(var(--slice-turn)); transform-origin: 50% 50%; background-image: url('./cake-slices.png'); background-repeat: no-repeat; background-size: 400% 200%; filter: drop-shadow(0 1px 1.5px #68442c52); }
+.slice { position: absolute; left: 50%; top: 50%; width: 53%; height: 53%; margin-left: -26.5%; margin-top: -53%; transform: rotate(var(--slice-turn)); transform-origin: 50% 100%; background-image: url('./cake-slices-pie-v2.png'); background-repeat: no-repeat; background-size: 400% 200%; filter: drop-shadow(0 1px 1.5px #68442c52); }
 .slice.strawberry { background-position: 0% 0%; }
 .slice.chocolate { background-position: 33.333% 0%; }
 .slice.lemon { background-position: 66.667% 0%; }
