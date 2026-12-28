@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff8ee">
+  <title>おかしのアトリエ | ケーキパズル</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="おかしのアトリエ ホーム"><span class="brand-mark">✿</span> おかしのアトリエ</a>
+      <button id="helpBtn" class="icon-button" aria-label="遊び方">？</button>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">CAKE MERGE PUZZLE</div>
+      <h1>ケーキをそろえて、<em>ごほうび！</em></h1>
+      <p>お皿を置いて、同じケーキを6こ集めよう。</p>
+    </section>
+
+    <section class="stats" aria-label="ゲームの記録">
+      <div class="stat"><span>スコア</span><strong id="score">0</strong></div>
+      <div class="stat best"><span>ベスト</span><strong id="best">0</strong></div>
+      <button id="resetBtn" class="reset-button" title="ゲームを最初から">↻ <span>やり直す</span></button>
+    </section>
+
+    <section class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="ケーキを置くボード"></div>
+      <div id="toast" class="toast" aria-live="polite"></div>
+    </section>
+
+    <section class="tray-area">
+      <div class="tray-heading"><span>つぎのお皿</span><small>お皿を選んで、空いているマスをタップ</small></div>
+      <div id="trays" class="trays" aria-label="配置するお皿"></div>
+    </section>
+
+    <footer>おいしく考えて、ベストスコアに挑戦！</footer>
+  </main>
+
+  <dialog id="helpDialog">
+    <button class="dialog-close" aria-label="閉じる">×</button>
+    <div class="dialog-icon">🍰</div>
+    <h2>遊び方</h2>
+    <ol>
+      <li>下のお皿をひとつ選び、ボードの空いている場所に置きます。</li>
+      <li>同じケーキのお皿が上下左右にあると、ケーキが新しいお皿へ集まります。</li>
+      <li>同じケーキが6こそろうと完成！お皿が消えてスコアになります。</li>
+      <li>3つのお皿を置ききると、次のお皿がやってきます。</li>
+      <li>お皿を置く場所がなくなるとゲームオーバーです。</li>
+    </ol>
+    <button class="primary" id="gotIt">さっそく遊ぶ</button>
+  </dialog>
+  <dialog id="overDialog">
+    <div class="dialog-icon">🧁</div><h2>おつかれさま！</h2>
+    <p>今回のスコア</p><strong id="finalScore" class="final-score">0</strong>
+    <button class="primary" id="playAgain">もう一度遊ぶ</button>
+  </dialog>
+  <script src="game.js"></script>
+</body>
+</html>
