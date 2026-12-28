@@ -67,10 +67,28 @@ function renderPlate(slices, small = false) {
   plate.setAttribute('aria-hidden', 'true');
   const art = document.createElement('span');
   art.className = 'slice-art';
-  slices.forEach((type, index) => {
+  const orderedSlices = CAKES.flatMap((_, type) => slices.filter((slice) => slice === type));
+  const count = orderedSlices.length;
+  orderedSlices.forEach((type, index) => {
     const slice = document.createElement('span');
     slice.className = `slice ${CAKES[type].className}`;
-    slice.style.setProperty('--slice-turn', `${index * 60}deg`);
+    if (count === 1) {
+      slice.style.setProperty('--slice-x', '50%');
+      slice.style.setProperty('--slice-y', '50%');
+      slice.style.setProperty('--slice-size', '52%');
+      slice.style.setProperty('--slice-turn', '0deg');
+    } else {
+      const start = -90;
+      const angle = start + (360 / count) * index;
+      const radius = count <= 3 ? 20 : count === 4 ? 24 : count === 5 ? 26 : 28;
+      const size = count <= 3 ? 33 : count === 4 ? 30 : count === 5 ? 28 : 26;
+      const radians = angle * Math.PI / 180;
+      slice.style.setProperty('--slice-x', `${50 + Math.cos(radians) * radius}%`);
+      slice.style.setProperty('--slice-y', `${50 + Math.sin(radians) * radius}%`);
+      slice.style.setProperty('--slice-size', `${size}%`);
+      // The sprite's pointed end faces down; turn it toward the plate center.
+      slice.style.setProperty('--slice-turn', `${angle + 90}deg`);
+    }
     art.append(slice);
   });
   plate.append(art);

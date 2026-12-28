@@ -41,8 +41,8 @@ body {
 .cell.occupied { background: #fff4e8; }
 .plate { width: 86%; height: 86%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(ellipse at 34% 24%, #fffefa 0 44%, #fffaf2 55%, #ead7c5 57% 60%, #fffdf8 62% 67%, #d9bea4 69%, #f8ede0 72%); display: block; position: relative; box-shadow: 0 4px 7px #75513a28, inset 0 1px 2px #fff; overflow: hidden; }
 .plate::after { content: ''; position: absolute; inset: 5%; border-radius: 50%; border: 1px solid #fff9f0; box-shadow: inset 0 1px 2px #b08d6c12; pointer-events: none; }
-.slice-art { position: absolute; inset: 6%; }
-.slice { position: absolute; inset: 0; transform: rotate(var(--slice-turn)) scale(.965); transform-origin: 50% 50%; background-image: url('./cake-slices.png'); background-repeat: no-repeat; background-size: 400% 200%; filter: drop-shadow(0 2px 2px #68442c38); }
+.slice-art { position: absolute; inset: 5%; }
+.slice { position: absolute; left: var(--slice-x); top: var(--slice-y); width: var(--slice-size); height: var(--slice-size); transform: translate(-50%, -50%) rotate(var(--slice-turn)); transform-origin: 50% 50%; background-image: url('./cake-slices.png'); background-repeat: no-repeat; background-size: 400% 200%; filter: drop-shadow(0 1px 1.5px #68442c52); }
 .slice.strawberry { background-position: 0% 0%; }
 .slice.chocolate { background-position: 33.333% 0%; }
 .slice.lemon { background-position: 66.667% 0%; }
@@ -69,8 +69,7 @@ footer { text-align: center; color: #b49a89; font-size: 10px; margin-top: 17px; 
 .catalog-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 0 10px 12px; }
 .catalog-cake { min-height: 78px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; border: 1px solid #f4e8dc; border-radius: 12px; background: #fff9f2; color: #795b4d; font-size: 10px; font-weight: 800; }
 .catalog-cake .plate { width: 50px; }
-.catalog-cake .slice-art { inset: 6%; }
-.catalog-cake .slice { transform: rotate(0deg) scale(.965); }
+.catalog-cake .slice-art { inset: 5%; }
 .toast { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: white; font-weight: 900; font-size: clamp(16px, 5vw, 24px); text-shadow: 0 2px 5px #81594d; opacity: 0; }
 .toast.show { animation: toast .9s ease; }
 @keyframes toast { 15% { opacity: 1; transform: translateY(-3px); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-15px); } }
