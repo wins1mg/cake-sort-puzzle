@@ -305,9 +305,13 @@ function settlePlates(anchorIndex) {
   while (true) {
     const movedThisPass = mergePass(anchorIndex, anchorPlate);
     totalMoved += movedThisPass;
+    // Let every currently reachable same-flavor merge finish before splitting
+    // a mixed receiver into newly opened neighboring cells.
+    if (movedThisPass) continue;
+
     const splitThisPass = splitMergedFlavors(anchorIndex);
     totalSplit += splitThisPass;
-    if (!movedThisPass && !splitThisPass) break;
+    if (!splitThisPass) break;
   }
 
   updateUnlocks();
@@ -328,16 +332,42 @@ function splitMergedFlavors(anchorIndex) {
     if (!plate) continue;
     const groups = typeCounts(plate)
       .map((count, type) => ({ type, count }))
-      .filter(({ type, count }) => count && mergedKindsByPlate.get(index)?.has(type) &&
-        !splitKindsHandled.has(`${plateLineages.get(plate)}:${type}`))
+      .filter(({ count }) => count)
       .sort((a, b) => b.count - a.count || a.type - b.type);
-    if (groups.length < 2) continue;
+    const mergedGroups = groups.filter(({ type }) => mergedKindsByPlate.get(index)?.has(type));
+    if (!mergedGroups.length || groups.length < 2) continue;
     const spareCells = neighbors(index).filter((neighbor) => vacatedCells.has(neighbor) && board[neighbor] === null);
     if (!spareCells.length) continue;
 
-    // Keep the largest merged flavor here; move the others into cells freed by this merge.
-    for (const group of groups.slice(1)) {
-      const destination = spareCells.shift();
+    // Keep the largest flavor that actually merged here. Separate every other
+    // flavor, including slices that arrived on the newly placed mixed plate.
+    const primaryType = [...mergedGroups].sort((a, b) => b.count - a.count || a.type - b.type)[0].type;
+    const candidates = groups
+      .filter(({ type }) => type !== primaryType &&
+        !splitKindsHandled.has(`${plateLineages.get(plate)}:${type}`))
+      .map((group) => {
+        let completionPriority = 0;
+        for (const destination of spareCells) {
+          for (const neighbor of neighbors(destination)) {
+            if (neighbor === index || !board[neighbor]) continue;
+            if (!countType(board[neighbor], group.type)) continue;
+            const amount = Math.min(group.count, CAPACITY - board[neighbor].length);
+            if (amount > 0) {
+              completionPriority = Math.max(completionPriority,
+                countType(board[neighbor], group.type) + amount >= CAPACITY ? 100 : 1);
+            }
+          }
+        }
+        return { ...group, completionPriority };
+      })
+      .sort((a, b) => b.completionPriority - a.completionPriority || b.count - a.count || a.type - b.type);
+
+    for (const group of candidates) {
+      if (!spareCells.length) break;
+      const destinationIndex = spareCells.findIndex((destination) =>
+        neighbors(destination).some((neighbor) => neighbor !== index && board[neighbor] &&
+          countType(board[neighbor], group.type) && board[neighbor].length < CAPACITY));
+      const destination = spareCells.splice(destinationIndex >= 0 ? destinationIndex : 0, 1)[0];
       if (destination === undefined) break;
       removeSlices(plate, group.type, group.count);
       const separatedPlate = Array(group.count).fill(group.type);
