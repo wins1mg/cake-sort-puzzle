@@ -1,20 +1,241 @@
-const SIZE = 5, CAP = 6;
-const CAKES = ["🍓","🍫","🍋","🍇","🍰","🧁"];
-let board = Array(SIZE*SIZE).fill(null), trays = [], selectedTray = null, score = 0, over = false;
+const ROWS = 5;
+const COLS = 4;
+const CAPACITY = 6;
+const CAKES = [
+  { name: 'いちご', className: 'strawberry' },
+  { name: 'チョコ', className: 'chocolate' },
+  { name: 'レモン', className: 'lemon' },
+  { name: 'ぶどう', className: 'grape' },
+  { name: '抹茶', className: 'matcha' },
+  { name: 'ブルーベリー', className: 'blueberry' }
+];
+
+let board = Array(ROWS * COLS).fill(null);
+let trays = [];
+let selectedTray = null;
+let score = 0;
+let over = false;
+let unlocked = 3;
 let best = Number(localStorage.getItem('cake-sort-best') || 0);
-const $ = s => document.querySelector(s), boardEl=$('#board'), traysEl=$('#trays');
+
+const $ = (selector) => document.querySelector(selector);
+const boardEl = $('#board');
+const traysEl = $('#trays');
 $('#best').textContent = best;
-function randomPiece(){return {type:Math.floor(Math.random()*CAKES.length), count:1+Math.floor(Math.random()*3)}}
-function newTrays(){trays=[randomPiece(),randomPiece(),randomPiece()];selectedTray=null;renderTrays()}
-function renderBoard(){boardEl.innerHTML='';board.forEach((p,i)=>{const c=document.createElement('button');c.className='cell '+(p?'occupied':'empty');c.setAttribute('role','gridcell');c.setAttribute('aria-label',p?`${CAKES[p.type]} ${p.count}こ`:`空きマス ${i+1}`);if(selectedTray!==null&&!p)c.classList.add('selected-target');if(p)c.innerHTML=`<span class="plate"><span class="cake-emoji">${CAKES[p.type]}</span><span class="count">${p.count}</span></span>`;c.addEventListener('click',()=>place(i));boardEl.append(c)})}
-function renderTrays(){traysEl.innerHTML='';trays.forEach((p,i)=>{const b=document.createElement('button');b.className='tray'+(selectedTray===i?' selected':'')+(!p?' used':'');b.setAttribute('aria-label',p?`${CAKES[p.type]} ${p.count}こ のお皿`:'使用済み');if(p)b.innerHTML=`<span class="tray-inner"><span class="plate"><span class="cake-emoji">${CAKES[p.type]}</span><span class="count">${p.count}</span></span></span>`;b.addEventListener('click',()=>{if(!p||over)return;selectedTray=selectedTray===i?null:i;renderTrays();renderBoard()});traysEl.append(b)})}
-function neighbors(i){const r=Math.floor(i/SIZE),c=i%SIZE;return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([y,x])=>y>=0&&y<SIZE&&x>=0&&x<SIZE).map(([y,x])=>y*SIZE+x)}
-function showToast(t){const el=$('#toast');el.textContent=t;el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
-function place(i){if(over||selectedTray===null||board[i])return;const piece=trays[selectedTray];if(!piece)return;board[i]={...piece};trays[selectedTray]=null;selectedTray=null;renderBoard();renderTrays();settle(i);if(trays.every(x=>!x))setTimeout(()=>{newTrays();if(!hasMove())gameOver()},320);else if(!hasMove())setTimeout(gameOver,320)}
-function settle(start){let queue=[start],seen=new Set(),cleared=0;while(queue.length){const i=queue.shift();if(seen.has(i)||!board[i])continue;seen.add(i);let p=board[i];for(const n of neighbors(i)){if(board[n]&&board[n].type===p.type){const space=CAP-p.count, moved=Math.min(space,board[n].count);p.count+=moved;board[n].count-=moved;if(board[n].count===0)board[n]=null;if(p.count===CAP){board[i]=null;score+=100;cleared++;for(const k of neighbors(i))if(board[k])queue.push(k);break}}} }
-if(cleared){score+=Math.max(0,cleared-1)*50;showToast(cleared>1?`COMBO ×${cleared}!`:'完成！')}$('#score').textContent=score;if(score>best){best=score;localStorage.setItem('cake-sort-best',best);$('#best').textContent=best}renderBoard()}
-function hasMove(){return board.some(x=>!x)}
-function gameOver(){if(over)return;over=true;$('#finalScore').textContent=score;$('#overDialog').showModal()}
-function reset(){board=Array(SIZE*SIZE).fill(null);score=0;over=false;$('#score').textContent='0';$('#overDialog').close();newTrays();renderBoard()}
-$('#resetBtn').addEventListener('click',()=>{if(score>0&&!over&&!confirm('ゲームを最初からやり直しますか？'))return;reset()});$('#helpBtn').addEventListener('click',()=>$('#helpDialog').showModal());$('.dialog-close').addEventListener('click',()=>$('#helpDialog').close());$('#gotIt').addEventListener('click',()=>$('#helpDialog').close());$('#playAgain').addEventListener('click',reset);
-newTrays();renderBoard();
+
+function updateUnlocks() {
+  const next = score >= 600 ? 6 : score >= 300 ? 5 : score >= 120 ? 4 : 3;
+  if (next > unlocked) {
+    unlocked = next;
+    showToast(`${CAKES[unlocked - 1].name}ケーキが仲間入り！`);
+  }
+  $('#cakeCount').textContent = `${unlocked} / 6 種`;
+}
+
+function makeTray() {
+  const size = 2 + Math.floor(Math.random() * 3);
+  const mixed = Math.random() < 0.68;
+  const first = Math.floor(Math.random() * unlocked);
+  return Array.from({ length: size }, (_, index) => {
+    if (!mixed || (index === 0 && Math.random() < 0.35)) return first;
+    let type = Math.floor(Math.random() * unlocked);
+    if (unlocked > 1 && type === first) type = (type + 1 + Math.floor(Math.random() * (unlocked - 1))) % unlocked;
+    return type;
+  });
+}
+
+function newTrays() {
+  trays = [makeTray(), makeTray(), makeTray()];
+  selectedTray = null;
+  renderTrays();
+}
+
+function typeCounts(slices) {
+  return CAKES.map((_, type) => slices ? slices.filter((slice) => slice === type).length : 0);
+}
+
+function plateLabel(slices) {
+  const counts = typeCounts(slices);
+  return counts.map((count, type) => count ? `${CAKES[type].name}${count}切れ` : '').filter(Boolean).join('、');
+}
+
+function renderPlate(slices, small = false) {
+  const plate = document.createElement('span');
+  plate.className = `plate${small ? ' plate-small' : ''}`;
+  plate.setAttribute('aria-hidden', 'true');
+  const art = document.createElement('span');
+  art.className = 'slice-art';
+  slices.forEach((type, index) => {
+    const slice = document.createElement('span');
+    slice.className = `slice ${CAKES[type].className}`;
+    slice.style.setProperty('--slice-turn', `${index * 60}deg`);
+    slice.innerHTML = '<svg viewBox="0 0 40 40" focusable="false"><path class="cake-body" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/><path class="cake-cream" d="M12.8 8.8 9.4 3.5a19.6 19.6 0 0 1 21.2 0l-3.4 5.3a13.2 13.2 0 0 0-14.4 0Z"/><path class="cake-crumb" d="M16.8 15 14 10.6a11.2 11.2 0 0 1 12 0L23.2 15a5.8 5.8 0 0 0-6.4 0Z"/><path class="slice-edge" d="M20 20 9.4 3.5a19.6 19.6 0 0 1 21.2 0Z"/></svg>';
+    art.append(slice);
+  });
+  plate.append(art);
+  return plate;
+}
+
+function renderBoard() {
+  boardEl.innerHTML = '';
+  board.forEach((slices, index) => {
+    const cell = document.createElement('button');
+    cell.className = `cell ${slices ? 'occupied' : 'empty'}`;
+    cell.setAttribute('role', 'gridcell');
+    cell.setAttribute('aria-label', slices ? `マス${index + 1}：${plateLabel(slices)}` : `空きマス ${index + 1}`);
+    if (selectedTray !== null && !slices) cell.classList.add('selected-target');
+    if (slices) cell.append(renderPlate(slices));
+    cell.addEventListener('click', () => place(index));
+    boardEl.append(cell);
+  });
+}
+
+function renderTrays() {
+  traysEl.innerHTML = '';
+  trays.forEach((slices, index) => {
+    const button = document.createElement('button');
+    button.className = `tray${selectedTray === index ? ' selected' : ''}${slices ? '' : ' used'}`;
+    button.setAttribute('aria-label', slices ? `お皿 ${index + 1}：${plateLabel(slices)}` : '使用済み');
+    if (slices) button.append(renderPlate(slices, true));
+    button.addEventListener('click', () => {
+      if (!slices || over) return;
+      selectedTray = selectedTray === index ? null : index;
+      renderTrays();
+      renderBoard();
+    });
+    traysEl.append(button);
+  });
+}
+
+function neighbors(index) {
+  const row = Math.floor(index / COLS);
+  const col = index % COLS;
+  return [[row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]]
+    .filter(([r, c]) => r >= 0 && r < ROWS && c >= 0 && c < COLS)
+    .map(([r, c]) => r * COLS + c);
+}
+
+function showToast(message) {
+  const toast = $('#toast');
+  toast.textContent = message;
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+}
+
+function removeSlices(slices, type, amount) {
+  let left = amount;
+  for (let index = slices.length - 1; index >= 0 && left > 0; index--) {
+    if (slices[index] === type) {
+      slices.splice(index, 1);
+      left--;
+    }
+  }
+}
+
+function moveSharedSlices(firstIndex, secondIndex) {
+  let changed = false;
+  for (let type = 0; type < unlocked; type++) {
+    const first = board[firstIndex];
+    const second = board[secondIndex];
+    if (!first || !second) break;
+    const firstCount = first.filter((slice) => slice === type).length;
+    const secondCount = second.filter((slice) => slice === type).length;
+    if (firstCount === secondCount || (!firstCount && !secondCount)) continue;
+
+    const donorIndex = firstCount < secondCount ? firstIndex : secondIndex;
+    const receiverIndex = donorIndex === firstIndex ? secondIndex : firstIndex;
+    const donor = board[donorIndex];
+    const receiver = board[receiverIndex];
+    const donorCount = donor.filter((slice) => slice === type).length;
+    const freeSlots = CAPACITY - receiver.length;
+    const amount = Math.min(donorCount, freeSlots);
+    if (amount <= 0) continue;
+
+    removeSlices(donor, type, amount);
+    receiver.push(...Array(amount).fill(type));
+    changed = true;
+
+    if (donor.length === 0) board[donorIndex] = null;
+    const completed = CAKES.findIndex((_, cakeType) => receiver.filter((slice) => slice === cakeType).length === CAPACITY);
+    if (completed !== -1) {
+      board[receiverIndex] = null;
+      score += 100;
+      $('#score').textContent = score;
+      showToast('ケーキ完成！ +100');
+    }
+  }
+  return changed;
+}
+
+function settlePlates() {
+  for (let pass = 0; pass < 40; pass++) {
+    let changed = false;
+    for (let index = 0; index < board.length; index++) {
+      if (!board[index]) continue;
+      for (const neighbor of neighbors(index)) {
+        if (neighbor <= index || !board[neighbor]) continue;
+        if (moveSharedSlices(index, neighbor)) changed = true;
+        if (!board[index]) break;
+      }
+    }
+    if (!changed) break;
+  }
+  updateUnlocks();
+  $('#score').textContent = score;
+  if (score > best) {
+    best = score;
+    localStorage.setItem('cake-sort-best', best);
+    $('#best').textContent = best;
+  }
+}
+
+function hasMove() {
+  return board.some((plate) => plate === null);
+}
+
+function gameOver() {
+  if (over) return;
+  over = true;
+  $('#finalScore').textContent = score;
+  $('#overDialog').showModal();
+}
+
+function place(index) {
+  if (over || selectedTray === null || board[index]) return;
+  board[index] = [...trays[selectedTray]];
+  trays[selectedTray] = null;
+  selectedTray = null;
+  settlePlates();
+  renderBoard();
+  renderTrays();
+  if (!hasMove()) {
+    gameOver();
+  } else if (trays.every((tray) => !tray)) {
+    newTrays();
+  }
+}
+
+function reset() {
+  board = Array(ROWS * COLS).fill(null);
+  trays = [];
+  selectedTray = null;
+  score = 0;
+  over = false;
+  unlocked = 3;
+  $('#score').textContent = '0';
+  updateUnlocks();
+  $('#overDialog').close();
+  newTrays();
+  renderBoard();
+}
+
+$('#resetBtn').addEventListener('click', reset);
+$('#helpBtn').addEventListener('click', () => $('#helpDialog').showModal());
+$('.dialog-close').addEventListener('click', () => $('#helpDialog').close());
+$('#gotIt').addEventListener('click', () => $('#helpDialog').close());
+$('#playAgain').addEventListener('click', reset);
+
+updateUnlocks();
+newTrays();
+renderBoard();

@@ -17,12 +17,13 @@
     <section class="intro">
       <div class="eyebrow">CAKE MERGE PUZZLE</div>
       <h1>ケーキをそろえて、<em>ごほうび！</em></h1>
-      <p>お皿を置いて、同じケーキを6こ集めよう。</p>
+      <p>いろんなケーキの切れ端をまとめて、6切れ完成を目指そう。</p>
     </section>
 
     <section class="stats" aria-label="ゲームの記録">
       <div class="stat"><span>スコア</span><strong id="score">0</strong></div>
       <div class="stat best"><span>ベスト</span><strong id="best">0</strong></div>
+      <div class="stat unlocked"><span>登場ケーキ</span><strong id="cakeCount">3 / 6 種</strong></div>
       <button id="resetBtn" class="reset-button" title="ゲームを最初から">↻ <span>やり直す</span></button>
     </section>
 
@@ -32,7 +33,7 @@
     </section>
 
     <section class="tray-area">
-      <div class="tray-heading"><span>つぎのお皿</span><small>お皿を選んで、空いているマスをタップ</small></div>
+      <div class="tray-heading"><span>つぎのお皿</span><small>選んでから空きマスをタップ</small></div>
       <div id="trays" class="trays" aria-label="配置するお皿"></div>
     </section>
 
@@ -45,10 +46,11 @@
     <h2>遊び方</h2>
     <ol>
       <li>下のお皿をひとつ選び、ボードの空いている場所に置きます。</li>
-      <li>同じケーキのお皿が上下左右にあると、ケーキが新しいお皿へ集まります。</li>
-      <li>同じケーキが6こそろうと完成！お皿が消えてスコアになります。</li>
+      <li>お皿には複数の種類の切れ端が混ざることがあります。切れ端の数は絵で見分けます。</li>
+      <li>上下左右のお皿に同じ種類があれば、その種類が多い方へ少ない方の切れ端が移ります。移動は連鎖します。同数なら動きません。</li>
+      <li>一皿は最大6切れ。移動先が満杯なら、入る分だけ移ります。同じ種類が6切れそろうと皿ごと消えて100点です。</li>
       <li>3つのお皿を置ききると、次のお皿がやってきます。</li>
-      <li>お皿を置く場所がなくなるとゲームオーバーです。</li>
+      <li>盤面は4列×5行。空きマスがなくなるとゲームオーバーです。スコアに応じてケーキの種類が増えます。</li>
     </ol>
     <button class="primary" id="gotIt">さっそく遊ぶ</button>
   </dialog>
