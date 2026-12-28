@@ -68,27 +68,24 @@ function renderPlate(slices, small = false) {
   const art = document.createElement('span');
   art.className = 'slice-art';
   const orderedSlices = CAKES.flatMap((_, type) => slices.filter((slice) => slice === type));
-  const count = orderedSlices.length;
+  // Six fixed wedge slots make the pieces read as a sliced cake. Grouping the
+  // flavors first keeps matching slices together on a mixed plate.
+  const slots = [
+    { x: 50, y: 24, turn: 0 },
+    { x: 73, y: 37, turn: 60 },
+    { x: 73, y: 63, turn: 120 },
+    { x: 50, y: 76, turn: 180 },
+    { x: 27, y: 63, turn: 240 },
+    { x: 27, y: 37, turn: 300 }
+  ];
   orderedSlices.forEach((type, index) => {
     const slice = document.createElement('span');
     slice.className = `slice ${CAKES[type].className}`;
-    if (count === 1) {
-      slice.style.setProperty('--slice-x', '50%');
-      slice.style.setProperty('--slice-y', '50%');
-      slice.style.setProperty('--slice-size', '52%');
-      slice.style.setProperty('--slice-turn', '0deg');
-    } else {
-      const start = -90;
-      const angle = start + (360 / count) * index;
-      const radius = count <= 3 ? 20 : count === 4 ? 24 : count === 5 ? 26 : 28;
-      const size = count <= 3 ? 33 : count === 4 ? 30 : count === 5 ? 28 : 26;
-      const radians = angle * Math.PI / 180;
-      slice.style.setProperty('--slice-x', `${50 + Math.cos(radians) * radius}%`);
-      slice.style.setProperty('--slice-y', `${50 + Math.sin(radians) * radius}%`);
-      slice.style.setProperty('--slice-size', `${size}%`);
-      // The sprite's pointed end faces down; turn it toward the plate center.
-      slice.style.setProperty('--slice-turn', `${angle + 90}deg`);
-    }
+    const slot = slots[index];
+    slice.style.setProperty('--slice-x', `${slot.x}%`);
+    slice.style.setProperty('--slice-y', `${slot.y}%`);
+    slice.style.setProperty('--slice-size', '54%');
+    slice.style.setProperty('--slice-turn', `${slot.turn}deg`);
     art.append(slice);
   });
   plate.append(art);
