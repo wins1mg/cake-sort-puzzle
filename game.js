@@ -227,53 +227,79 @@ function buildMergePriorities(anchorIndex) {
   }
 }
 
-function mergePair(firstIndex, secondIndex) {
-  if (firstIndex > secondIndex) [firstIndex, secondIndex] = [secondIndex, firstIndex];
-  if (!board[firstIndex] || !board[secondIndex]) return 0;
+function mergePriority(index, type) {
+  return mergePriorities.get(board[index])?.[type] || 0;
+}
+
+function mergePass(anchorIndex, anchorPlate) {
   let moved = 0;
   for (let type = 0; type < CAKES.length; type++) {
-    const firstCount = countType(board[firstIndex], type);
-    const secondCount = countType(board[secondIndex], type);
-    if (!firstCount || !secondCount) continue;
-    const firstPriority = mergePriorities.get(board[firstIndex])?.[type] || 0;
-    const secondPriority = mergePriorities.get(board[secondIndex])?.[type] || 0;
-    // A fixed total order for this turn makes every transfer move uphill, so
-    // chains cannot circulate. New split plates have the lowest priority.
-    const receiverIndex = firstPriority === secondPriority
-      ? (plateId(board[firstIndex]) < plateId(board[secondIndex]) ? firstIndex : secondIndex)
-      : (firstPriority > secondPriority ? firstIndex : secondIndex);
-    const donorIndex = receiverIndex === firstIndex ? secondIndex : firstIndex;
-    const amount = transferType(donorIndex, receiverIndex, type);
-    moved += amount;
-    if (!board[firstIndex] || !board[secondIndex]) break;
+    const remaining = new Set(board
+      .map((plate, index) => plate && countType(plate, type) ? index : null)
+      .filter((index) => index !== null));
+
+    while (remaining.size) {
+      const start = remaining.values().next().value;
+      const component = new Set([start]);
+      const pending = [start];
+      remaining.delete(start);
+      for (let cursor = 0; cursor < pending.length; cursor++) {
+        for (const neighbor of neighbors(pending[cursor])) {
+          if (!remaining.has(neighbor)) continue;
+          remaining.delete(neighbor);
+          component.add(neighbor);
+          pending.push(neighbor);
+        }
+      }
+
+      const root = board[anchorIndex] === anchorPlate && component.has(anchorIndex)
+        ? anchorIndex
+        : [...component].reduce((best, index) => {
+            const priority = mergePriority(index, type);
+            const bestPriority = mergePriority(best, type);
+            return priority > bestPriority ||
+              (priority === bestPriority && plateId(board[index]) < plateId(board[best])) ? index : best;
+          });
+
+      // Build a spanning tree toward the chosen receiver, then process its
+      // leaves first. This lets a middle plate collect from the far side
+      // before it empties into the next plate and disappears.
+      const visited = new Set([root]);
+      const queue = [{ index: root, depth: 0 }];
+      const edges = [];
+      for (let cursor = 0; cursor < queue.length; cursor++) {
+        const current = queue[cursor];
+        for (const neighbor of neighbors(current.index)) {
+          if (!component.has(neighbor) || visited.has(neighbor)) continue;
+          visited.add(neighbor);
+          const depth = current.depth + 1;
+          queue.push({ index: neighbor, depth });
+          edges.push({ donor: neighbor, receiver: current.index, depth });
+        }
+      }
+      edges.sort((a, b) => b.depth - a.depth || a.donor - b.donor);
+      for (const edge of edges) {
+        if (!board[edge.donor] || !board[edge.receiver]) continue;
+        if (!countType(board[edge.donor], type) || !countType(board[edge.receiver], type)) continue;
+        moved += transferType(edge.donor, edge.receiver, type);
+      }
+    }
   }
   return moved;
 }
 
 function settlePlates(anchorIndex) {
+  const anchorPlate = board[anchorIndex];
   let totalMoved = 0;
   let totalSplit = 0;
   vacatedCells = new Set();
   mergedKindsByPlate = new Map();
   buildMergePriorities(anchorIndex);
 
-  // First resolve every direct match touching the newly placed plate in a stable order.
-  // The new plate has top priority. Transfers are partial when it has limited room.
-  for (const neighbor of neighbors(anchorIndex)) {
-    if (!board[anchorIndex]) break;
-    totalMoved += mergePair(anchorIndex, neighbor);
-  }
-
-  // Keep resolving direct neighbors and newly enabled chains until the board settles.
+  // Resolve connected same-flavor groups from their outer plates inward.
+  // Repeat after clears and mixed-flavor splits change the board.
   while (true) {
-    let movedThisPass = 0;
-    for (let index = 0; index < board.length; index++) {
-      if (!board[index]) continue;
-      for (const neighbor of neighbors(index)) {
-        if (neighbor <= index || !board[neighbor]) continue;
-        movedThisPass += mergePair(index, neighbor);
-      }
-    }
+    const movedThisPass = mergePass(anchorIndex, anchorPlate);
     totalMoved += movedThisPass;
     const splitThisPass = splitMergedFlavors(anchorIndex);
     totalSplit += splitThisPass;
